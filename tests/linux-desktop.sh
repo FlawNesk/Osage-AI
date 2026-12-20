@@ -10,7 +10,10 @@ kill -0 "$pid"
 xdotool search --onlyvisible --name 'Osage AI'
 import -window root "$prefix.png"
 # Fixed 1280x1024 Xvfb screen, 1040x730 default window. Use the local preview only.
-xdotool mousemove 920 743 click 1
+xdotool windowfocus "$(xdotool search --onlyvisible --name 'Osage AI' | head -1)"
+xdotool mousemove --sync 983 744
+sleep 1
+xdotool click 1
 sleep 7
 kill -0 "$pid"
 import -window root "$prefix-chat.png"

@@ -73,7 +73,7 @@ jobs:
               mkdir -p "$XDG_DATA_HOME/io.github.flawnesk.osageai"
               printf '%s' '{"guide_chat":true}' >"$XDG_DATA_HOME/io.github.flawnesk.osageai/preferences.json"
             fi
-            dbus-run-session -- xvfb-run -a -s "-screen 0 1280x1024x24" sh "$GITHUB_WORKSPACE/tests/linux-desktop.sh" "$exe" "$GITHUB_WORKSPACE/linux-$edition" "$edition"
+            xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- sh "$GITHUB_WORKSPACE/tests/linux-desktop.sh" "$exe" "$GITHUB_WORKSPACE/linux-$edition" "$edition"
           done
       - name: Save the Linux smoke test screens
         if: runner.os == 'Linux' && always()
