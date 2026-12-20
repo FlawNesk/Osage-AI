@@ -16,6 +16,9 @@ fn valid_name(key: &str) -> bool {
 
 // Only these explicit overrides are visible to the provider layer.
 pub(crate) fn environment(key: &str) -> Option<String> {
+    if crate::test_profile() {
+        return None;
+    }
     let name = match key {
         "nvidia" => "NVIDIA_API_KEY",
         "openrouter" => "OPENROUTER_API_KEY",
@@ -30,7 +33,15 @@ fn entry(key: &str) -> Result<Entry, String> {
     if !cfg!(any(target_os = "windows", target_os = "linux")) || !valid_name(key) {
         return Err(SAVE_ERROR.into());
     }
-    Entry::new(SERVICE, key).map_err(|_| SAVE_ERROR.to_owned())
+    Entry::new(
+        if crate::test_profile() {
+            "io.github.flawnesk.osageai.test"
+        } else {
+            SERVICE
+        },
+        key,
+    )
+    .map_err(|_| SAVE_ERROR.to_owned())
 }
 
 /// Uses Windows Credential Manager or Linux Secret Service. No disk fallback.

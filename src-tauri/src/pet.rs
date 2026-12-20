@@ -25,6 +25,8 @@ enum Frequency {
 #[serde(default)]
 struct Settings {
     andar: bool,
+    perch: bool,
+    ai: bool,
     gravity: bool,
     mirror: bool,
     rabiscar: bool,
@@ -36,10 +38,12 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             andar: true,
+            perch: true,
+            ai: false,
             gravity: true,
             mirror: false,
             rabiscar: true,
-            ritmo: Frequency::Quieta,
+            ritmo: Frequency::Curiosa,
             size: 108,
         }
     }
@@ -59,6 +63,12 @@ struct Session {
     settings: Settings,
     lang: String,
     paused: bool,
+    vision: bool,
+    nudge: bool,
+    permit: tokio::sync::watch::Sender<u64>,
+    art: Option<(String, Value)>,
+    last_idea: Option<std::time::Instant>,
+    last_push: Option<std::time::Instant>,
     revision: u64,
     monitor: Option<Monitor>,
     multiple: bool,
@@ -77,6 +87,12 @@ impl Session {
             settings,
             lang: "en".into(),
             paused: false,
+            vision: false,
+            nudge: false,
+            permit: tokio::sync::watch::channel(0).0,
+            art: None,
+            last_idea: None,
+            last_push: None,
             revision: 0,
             monitor: None,
             multiple: false,
@@ -96,7 +112,8 @@ impl Session {
         json!({
             "ativo":active, "pausa":active && self.paused, "versao":self.revision,
             "config":self.settings, "lang":self.lang, "area":area,
-            "multiple":self.multiple, "stage":wayland()
+            "multiple":self.multiple, "stage":wayland(),
+            "windows":cfg!(windows), "vision":self.vision && active, "nudge":self.nudge && active
         })
     }
 
@@ -124,6 +141,7 @@ impl Session {
             != Some((monitor.position(), monitor.scale_factor()))
         {
             self.size = None;
+            self.revoke();
         }
         self.monitor = Some(monitor);
         Ok(())
@@ -176,6 +194,8 @@ impl Session {
                     let mut session = SESSION.lock().await;
                     if let Some(pet) = session.as_mut() {
                         if app.get_webview_window(LABEL).is_none() {
+                            pet.revoke();
+                            pet.art = None;
                             pet.revision += 1;
                             app.state::<crate::App>().push("alive", pet.snapshot(false));
                         }
@@ -225,6 +245,8 @@ impl Session {
     fn configure(&mut self, app: &AppHandle, options: &Value) -> Result<(), String> {
         let mut updated = self.settings.clone();
         match options["key"].as_str() {
+            Some("perch") => updated.perch = options["value"].as_bool().ok_or("option")?,
+            Some("ai") => updated.ai = options["value"].as_bool().ok_or("option")?,
             Some("andar") => updated.andar = options["value"].as_bool().ok_or("option")?,
             Some("gravity") => updated.gravity = options["value"].as_bool().ok_or("option")?,
             Some("mirror") => updated.mirror = options["value"].as_bool().ok_or("option")?,
@@ -241,6 +263,12 @@ impl Session {
         let path = settings_file(app);
         fs::create_dir_all(&app.state::<crate::App>().dir).map_err(|_| "save")?;
         fs::write(path, serde_json::to_vec(&updated).map_err(|_| "save")?).map_err(|_| "save")?;
+        if !updated.ai || matches!(updated.ritmo, Frequency::Quieta) {
+            self.permit.send_modify(|v| *v = v.wrapping_add(1));
+        }
+        if !updated.perch {
+            self.nudge = false;
+        }
         self.settings = updated;
         Ok(())
     }
@@ -257,6 +285,41 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
     let from_main = method == "acionar_alive";
     if !from_main && window.is_none() {
         return Err("closed".into());
+    }
+    if method == "pet_think" {
+        let kind = first["kind"].as_str().ok_or("failed")?;
+        let text = first["text"].as_str().unwrap_or("");
+        drop(session);
+        return reflect(app, kind, text, true).await;
+    }
+    if matches!(method, "pet_nudge" | "pet_surfaces") {
+        if pet.paused || !pet.settings.perch || wayland() {
+            return Ok(json!([]));
+        }
+        let m = pet.monitor.clone().ok_or("display")?;
+        if method == "pet_surfaces" {
+            drop(session);
+            return tauri::async_runtime::spawn_blocking(move || {
+                crate::windows_desktop::surfaces(&m)
+            })
+            .await
+            .map_err(|_| "display".into());
+        }
+        if !pet.nudge || pet.last_push.is_some_and(|t| t.elapsed().as_secs() < 8) {
+            return Ok(json!(0));
+        }
+        let id = first.as_str().ok_or("option")?.to_owned();
+        let dx = args
+            .get(1)
+            .and_then(Value::as_f64)
+            .ok_or("option")?
+            .clamp(-140., 140.);
+        pet.last_push = Some(std::time::Instant::now());
+        return tauri::async_runtime::spawn_blocking(move || {
+            json!(crate::windows_desktop::nudge(&m, &id, dx))
+        })
+        .await
+        .map_err(|_| "display".into());
     }
     let action = match method {
         "acionar_alive" => first.as_str().unwrap_or("estado"),
@@ -303,10 +366,36 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
             if let Some(w) = window {
                 w.destroy().map_err(|_| "window")?;
             }
+            pet.revoke();
+            pet.art = None;
             active = false;
             pet.paused = false;
         }
-        "pausa" if active => pet.paused = !pet.paused,
+        "pausa" if active => {
+            pet.paused = !pet.paused;
+            if pet.paused {
+                pet.revoke();
+            }
+        }
+        "vision" | "nudge" if from_main && cfg!(windows) && active && !pet.paused => {
+            let enable = data["enabled"].as_bool().ok_or("option")?;
+            if action == "vision" {
+                pet.vision = enable;
+                if !enable {
+                    pet.permit.send_modify(|v| *v = v.wrapping_add(1));
+                }
+            } else {
+                pet.nudge = enable && pet.settings.perch;
+            }
+        }
+        "visual" if from_main && active => {
+            let text = data["texto"].as_str().ok_or("message")?.trim();
+            let Some(kind) = crate::imagination::intent(text, pet.previous(app).is_some()) else {
+                return Ok(json!(false));
+            };
+            drop(session);
+            return reflect(app, kind, text, false).await.map(|_| json!(true));
+        }
         "ajustar" => pet.configure(app, data)?,
         "monitor" if !wayland() => pet.display(window.as_ref().ok_or("closed")?, true)?,
         "visitar" | "demonstrar" | "puxar" | "rabiscar" if active => {}
@@ -315,6 +404,12 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
             let text = value.as_str().ok_or("message")?.trim();
             if text.is_empty() || text.chars().count() > 1800 {
                 return Err("message".into());
+            }
+            if active {
+                if let Some(kind) = crate::imagination::intent(text, pet.previous(app).is_some()) {
+                    drop(session);
+                    return reflect(app, kind, text, false).await.map(|_| json!(true));
+                }
             }
             drop(session);
             return crate::chat::send(app, text, false, json!({"pet":true})).await;
@@ -340,4 +435,138 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
         app.state::<crate::App>().push("alive", snapshot.clone());
     }
     Ok(snapshot)
+}
+
+// Grants expire as soon as the companion closes, pauses or changes display.
+// They never enter pet.json. Keep the last picture tied to the active chat.
+impl Session {
+    fn revoke(&mut self) {
+        self.vision = false;
+        self.nudge = false;
+        self.permit.send_modify(|v| *v = v.wrapping_add(1));
+    }
+    fn previous(&self, app: &AppHandle) -> Option<Value> {
+        let state = app.state::<crate::App>();
+        let id = state.sessions.lock().ok()?.active.clone();
+        self.art
+            .as_ref()
+            .filter(|(session, _)| !id.is_empty() && session == &id)
+            .map(|(_, v)| v.clone())
+    }
+}
+async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<Value, String> {
+    use std::sync::atomic::Ordering;
+    let s = app.state::<crate::App>();
+    let model = s.provider();
+    let see = matches!(kind, "look" | "sketch");
+    if !s.in_chat.load(Ordering::Acquire) || app.get_webview_window(LABEL).is_none() {
+        return Err("permission".into());
+    }
+    if model == "demo" {
+        return Err("offline".into());
+    }
+    if !crate::provider::valid(&model) {
+        return Err("model".into());
+    }
+    if see && crate::provider::metadata(&model)["visao"] != true {
+        return Err("model".into());
+    }
+    if text.chars().count() > 1800 || text.contains("nvapi-") || text.contains("sk-or-v1-") {
+        return Err("permission".into());
+    }
+    let (monitor, previous, mut revoked) = {
+        let mut guard = SESSION.lock().await;
+        let pet = guard.as_mut().ok_or("permission")?;
+        if pet.paused || (see && !pet.vision) {
+            return Err("permission".into());
+        }
+        if auto {
+            if !pet.settings.ai
+                || matches!(pet.settings.ritmo, Frequency::Quieta)
+                || (matches!(kind, "draw" | "sketch") && !pet.settings.rabiscar)
+                || !matches!(kind, "talk" | "draw" | "look" | "sketch")
+            {
+                return Err("permission".into());
+            }
+            if pet.last_idea.is_some_and(|t| t.elapsed().as_secs() < 55) {
+                return Err("busy".into());
+            }
+            pet.last_idea = Some(std::time::Instant::now());
+        }
+        let previous = pet.previous(app);
+        if kind == "edit" && previous.is_none() {
+            return Err("drawing".into());
+        }
+        (pet.monitor.clone(), previous, pet.permit.subscribe())
+    };
+    if s.busy.swap(true, Ordering::AcqRel) {
+        return Err("busy".into());
+    }
+    struct Guard<'a>(&'a crate::App);
+    impl Drop for Guard<'_> {
+        fn drop(&mut self) {
+            self.0.busy.store(false, Ordering::Release)
+        }
+    }
+    let _guard = Guard(&s);
+    let mut stop = s.stop.subscribe();
+    crate::chat::notify(app, "state", json!("busy"));
+    let _ = app.emit_to(LABEL, "pet-thinking", see);
+    let work = async {
+        if !auto {
+            s.sessions.lock().unwrap().begin(&s, &model, text)?;
+            crate::chat::notify(app, "user", json!(text));
+        }
+        let photo = if see {
+            let screen = monitor.ok_or("vision")?;
+            Some(
+                tauri::async_runtime::spawn_blocking(move || {
+                    crate::windows_desktop::capture(&screen)
+                })
+                .await
+                .map_err(|_| "vision")??,
+            )
+        } else {
+            None
+        };
+        let idea = crate::imagination::think(app, kind, text, auto, photo, previous).await?;
+        let caption = idea["text"].as_str().ok_or("failed")?;
+        let mut session = SESSION.lock().await;
+        let pet = session.as_mut().ok_or("permission")?;
+        if pet.paused
+            || (see && !pet.vision)
+            || (auto && !pet.settings.ai)
+            || app.get_webview_window(LABEL).is_none()
+        {
+            return Err("permission".into());
+        }
+        {
+            let mut db = s.sessions.lock().unwrap();
+            if db.active.is_empty() {
+                db.new_session(&model, "").map_err(|_| "failed")?;
+            }
+            db.answer(caption)?;
+            if idea["lines"].is_array() {
+                pet.art = Some((db.active.clone(), idea.clone()));
+            }
+            if auto {
+                s.push("sessoes", db.list().map_err(|_| "failed")?);
+            }
+        }
+        drop(session);
+        s.push("reply", json!(caption));
+        Ok::<_, String>(idea)
+    };
+    let result = tokio::select! {
+        biased;
+        _=revoked.changed()=>Err("permission".into()),
+        _=stop.changed()=>Err("cancelled".into()),
+        value=work=>value,
+    };
+    let _ = app.emit_to(LABEL, "pet-thinking", false);
+    crate::chat::notify(app, "state", json!("ready"));
+    if let Ok(idea) = &result {
+        let _ = app.emit_to(LABEL, "pet-idea", idea);
+    }
+    result
 }

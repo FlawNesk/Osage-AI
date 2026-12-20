@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod chat;
+mod imagination;
 mod library;
 mod mail;
 mod music;
@@ -9,6 +10,7 @@ mod project;
 mod provider;
 mod sessions;
 mod vault;
+mod windows_desktop;
 
 use serde_json::{json, Value as V};
 use std::{
@@ -233,6 +235,12 @@ async fn call(window: tauri::WebviewWindow, app: AppHandle, method: String, args
         _ => library::call(&app, m, a).await,
     }
 }
+// A fixed, isolated profile for reproducing first-run issues without touching existing chats.
+fn test_profile() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::args_os().any(|s| s == "--test-profile"))
+}
+
 fn saved_model(dir: &std::path::Path) -> String {
     std::fs::read_to_string(dir.join("model"))
         .ok()
@@ -240,10 +248,40 @@ fn saved_model(dir: &std::path::Path) -> String {
         .unwrap_or_else(|| "super".into())
 }
 
+#[cfg(target_os = "linux")]
+fn safe_mode() -> bool {
+    std::env::args_os().any(|s| s == "--safe-mode")
+}
+
+#[cfg(not(target_os = "linux"))]
+fn safe_mode() -> bool {
+    false
+}
+
+#[cfg(target_os = "linux")]
+fn prepare_linux() {
+    // Set process-local rendering flags before constructing GTK or worker threads.
+    // Respect explicit settings on the normal path.
+    let safe = safe_mode();
+    let nvidia_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some()
+        && std::path::Path::new("/proc/driver/nvidia/version").exists();
+    if safe || (nvidia_wayland && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()) {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+    if safe {
+        std::env::set_var("LIBGL_ALWAYS_SOFTWARE", "1");
+    }
+}
+
 fn main() {
+    #[cfg(target_os = "linux")]
+    prepare_linux();
     tauri::Builder::default()
         .setup(|app| {
-            let dir = app.path().app_local_data_dir()?;
+            let mut dir = app.path().app_local_data_dir()?;
+            if test_profile() {
+                dir = dir.join("test-profile");
+            }
             std::fs::create_dir_all(&dir)?;
             #[cfg(unix)]
             {

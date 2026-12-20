@@ -43,11 +43,13 @@ fn origin(input: &str) -> Result<String> {
     Ok(canonical)
 }
 
+const DEFAULT_BOX: &str = "https://osage-post.sage----dmin.workers.dev";
 fn destination(path: &Path) -> String {
-    fs::read_to_string(path)
-        .ok()
-        .and_then(|s| origin(&s).ok())
-        .unwrap_or_default()
+    match fs::read_to_string(path) {
+        Ok(value) => origin(&value).unwrap_or_default(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => DEFAULT_BOX.into(),
+        Err(_) => String::new(),
+    }
 }
 
 fn invite(value: &str, endpoint: &str) -> Result<String> {
@@ -440,16 +442,13 @@ pub async fn call(app: &tauri::AppHandle, method: &str, args: &[Value]) -> Resul
     let path = app.state::<crate::App>().dir.join("mailbox.txt");
     match method {
         "correio_padrao" => Ok(json!(false)),
+        "correio_original" => Ok(json!(DEFAULT_BOX)),
         "correio_destino" => Ok(json!(destination(&path))),
         "correio_configurar" => {
             let _lock = MAIL.lock().await;
             let input = args.first().and_then(Value::as_str).ok_or(CONFIRM)?;
             if input.is_empty() {
-                if let Err(err) = fs::remove_file(&path) {
-                    if err.kind() != std::io::ErrorKind::NotFound {
-                        return Err(LOCAL.into());
-                    }
-                }
+                crate::library::write(&path, b"").map_err(|_| LOCAL)?;
                 return Ok(json!(""));
             }
             let url = origin(input)?;
@@ -470,6 +469,16 @@ pub async fn call(app: &tauri::AppHandle, method: &str, args: &[Value]) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fresh_default_can_be_disabled_or_replaced() {
+        let path = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        assert_eq!(destination(&path), origin(DEFAULT_BOX).unwrap());
+        fs::write(&path, b"").unwrap();
+        assert_eq!(destination(&path), "");
+        fs::write(&path, b"https://mail.example.org").unwrap();
+        assert_eq!(destination(&path), "https://mail.example.org");
+        fs::remove_file(path).unwrap();
+    }
     #[test]
     fn endpoint_and_invitation_are_bound() {
         let endpoint = origin("https://MAIL.example.invalid/").unwrap();

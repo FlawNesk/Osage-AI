@@ -1,6 +1,6 @@
 [package]
 name = "osage-ai"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 default-run = "osage-ai"
 publish = false
@@ -29,6 +29,7 @@ regex = '1'
 rustfft = '6'
 [target.'cfg(windows)'.dependencies]
 cpal = '0.16'
+windows-sys = {version = "0.61", features=["Win32_Foundation","Win32_Graphics_Gdi","Win32_Graphics_Dwm","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi"]}
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

@@ -2,7 +2,7 @@ use super::*;
 use futures_util::StreamExt;
 use std::{collections::BTreeMap, time::Duration};
 
-fn notify(app: &AppHandle, k: &str, v: V) {
+pub(crate) fn notify(app: &AppHandle, k: &str, v: V) {
     if app.get_webview_window("pet").is_some() {
         let _ = app.emit_to("pet", "pet-chat", json!({"kind":k,"text":v}));
     }

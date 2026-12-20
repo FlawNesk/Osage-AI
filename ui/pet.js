@@ -1,4 +1,6 @@
-import {t, themes, drawingRequest} from './pet-shared.js';
+import {seat,destination,pushDistance,initiative} from './pet-desktop.js';
+import {strokes,trace,errorLabel,label} from './pet-ideas.js';
+import {t, themes} from './pet-shared.js';
 import {clamp, throwSpeed, advance, layout} from './pet-motion.js';
 import {sketch} from './pet-sketch.js';
 
@@ -12,7 +14,7 @@ const panels={
   none:[0,0], chat:[344,316,'#182b3f'], bubble:[286,104,'#e7f3fc'], paper:[266,238,'#fff9ed']
 };
 let state,area,bounds,drag,mode='none',theme,hideTimer,roamTimer,idleTimer,spinTimer;
-let flight=null;
+let flight=null,perched=null,tracking=false,welcomed=false,artwork=null;
 let pendingFrame,lastFrame='',moving=false,anim=0,lastTime=0;
 let busy=false,own=false,pending='',answer='',question='',dismissed=false;
 const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -79,7 +81,7 @@ function apply(data,reset=false){
   area=data.stage?{width:Math.min(352,data.area.width),height:Math.min(480,data.area.height)}:data.area;
   const size=state.config.size;
   bounds={right:area.width-size,floor:area.height-size,top:data.stage?24:0};
-  if(reset||data.pausa||state.config.size!==before?.config.size)land();
+  if(reset||data.pausa||state.config.size!==before?.config.size||!state.config.perch&&perched){land();perched=null;}
   if(reset || !before){
     p.x=Math.max(0,bounds.right-104);
     p.y=bounds.floor;
@@ -106,17 +108,17 @@ function apply(data,reset=false){
 }
 
 function wake(){
-  if(anim || drag || state.pausa || mode!=='none')return;
+  if(anim || drag || perched || state.pausa || mode!=='none')return;
   if(!flight&&!p.vx&&!p.vy&&(!state.config.gravity||p.y===bounds.floor))return;
   lastTime=performance.now();
   anim=requestAnimationFrame(step);
 }
 function step(now){
   anim=0;
-  if(drag || state.pausa || mode!=='none')return;
+  if(drag || state.pausa || mode!=='none'||perched)return;
   if(flight){
     flight.time+=clamp((now-lastTime)/1000,.001,.05);
-    const {time,x,y,toX,apex,rise,glide}=flight;
+    const {time,x,y,toX,toY,apex,rise,glide}=flight;
     const t=Math.min(1,time/(rise+glide));
     p.x=x+(toX-x)*(.5-.5*Math.cos(t*Math.PI));
     if(time<rise){
@@ -125,10 +127,10 @@ function step(now){
     }else{
       if(plush.dataset.air!=='glide')plush.dataset.air='glide';
       const f=Math.min(1,(time-rise)/glide);
-      p.y=apex+(bounds.floor-apex)*(f-Math.sin(f*2*Math.PI)/(2*Math.PI)*.58);
+      p.y=apex+(toY-apex)*(f-Math.sin(f*2*Math.PI)/(2*Math.PI)*.58);
       p.x=clamp(p.x+Math.sin(f*Math.PI*3)*Math.sin(f*Math.PI)*22,0,bounds.right);
     }
-    if(t>=1){p.y=bounds.floor;land()}
+    if(t>=1){p.y=toY;perched=flight.place;land();if(perched)setTimeout(bump,950)}
     paint();wake();return;
   }
   const impact=advance(p,clamp((now-lastTime)/1000,.001,.05),bounds,state.config.gravity);
@@ -139,21 +141,75 @@ function step(now){
   wake();
 }
 function land(){
-  flight=null;
-  delete plush.dataset.air;
+  flight=null;delete plush.dataset.air;
 }
-function fly(){
+function fly(place=null){
   if(state.pausa||drag)return;
   show('none');
+  perched=null;
   const direction=p.x>bounds.right/2?-1:1;
-  const toX=clamp(p.x+direction*(170+Math.random()*310),0,bounds.right);
+  const toX=place?.x??clamp(p.x+direction*(170+Math.random()*310),0,bounds.right);
+  const toY=place?.y??bounds.floor;
   p.vx=p.vy=0;
-  if(reduced.matches){p.x=toX;p.y=bounds.floor;land();paint();return}
-  const apex=Math.max(bounds.top,p.y-Math.min(bounds.floor*.68,180+Math.random()*240));
-  flight={time:0,x:p.x,y:p.y,toX,apex,rise:.76+Math.random()*.28,glide:Math.max(1.3,(bounds.floor-apex)/134)};
+  if(reduced.matches){p.x=toX;p.y=toY;land();perched=place;paint();return}
+  const apex=Math.max(bounds.top,Math.min(toY,p.y)-Math.min(bounds.floor*.48,140+Math.random()*180));
+  flight={time:0,x:p.x,y:p.y,toX,toY,place,apex,rise:.78+Math.abs(p.y-apex)/640,glide:1.1+(toY-apex)/310};
   plush.dataset.air='rise';
   wake();
 }
+async function visit(manual=false){
+  const usable=state.windows&&state.config.perch&&!state.stage;
+  const choices=usable?await call('pet_surfaces').catch(()=>[]):[];
+  if(state.pausa||drag||(!manual&&(mode!=='none'||busy||anim||!state.config.andar)))return;
+  const target=destination(choices,area,state.config.size,perched?.id);
+  fly(target||null);
+}
+async function followWindow(){
+  if(!perched||drag||state.pausa||tracking)return;
+  const place=perched;
+  tracking=true;
+  try{
+    const list=await call('pet_surfaces');
+    if(drag||perched!==place||state.pausa)return;
+    const next=seat(list.find(it=>it.id===place.id),area,state.config.size,place.fraction);
+    if(!next){perched=null;if(mode==='none')fly();return}
+    perched=next;
+    if(p.x!==next.x||p.y!==next.y){p.x=next.x;p.y=next.y;paint()}
+  }catch{perched=null;wake()}finally{tracking=false}
+}
+async function bump(){
+  if(state.nudge&&perched&&mode==='none'&&!drag&&!state.pausa&&Math.random()<.45){
+    const shift=pushDistance(perched,area.width);
+    if(shift)await call('pet_nudge',perched.id,shift).then(followWindow).catch(()=>{});
+  }
+}
+function paintIdea(idea){
+  const paths=strokes(idea.lines);
+  if(!paths.length)return;
+  artwork=idea;theme=null;
+  $('caption').textContent=idea.text;
+  $('caption').title=idea.text;
+  show('paper',32000);
+  trace($('drawing'),paths,reduced.matches);
+}
+function onIdea(idea){
+  if(!idea?.text)return;
+  answer=idea.text;$('answer').textContent=answer;
+  if(idea.lines){artwork=idea;$('draw').title=label(state.lang,'againArt');}
+  if(drag||state.pausa||dismissed||message.value.trim()&&message.value.trim()!==question)return;
+  if(idea.lines)paintIdea(idea);
+  else if(mode!=='chat')speak(idea.text,20000);
+}
+async function surprise(first=false,manual=false){
+  if(state.pausa||busy||drag||(!manual&&(mode!=='none'||anim)))return;
+  const kind=manual?'talk':initiative(state,first);
+  if(state.config.ai){
+    try{await call('pet_think',{kind,text:'',auto:true});return}
+    catch(e){if(e==='busy')return;}
+  }
+  if(kind==='draw'||kind==='sketch')draw();else greet();
+}
+
 function spin(){
   clearTimeout(spinTimer);
   const img=$('body').querySelector('img');
@@ -164,23 +220,21 @@ function schedule(){
   clearTimeout(roamTimer);
   clearTimeout(idleTimer);
   if(state.pausa)return;
-  if(state.config.andar && !reduced.matches){
+  if(state.config.andar&&!reduced.matches){
     const wander=()=>{
-      if(mode==='none' && !drag && !busy && !anim)fly();
-      roamTimer=setTimeout(wander,12000+Math.random()*23000);
+      visit().catch(()=>{});
+      roamTimer=setTimeout(wander,13500+Math.random()*17000);
     };
-    roamTimer=setTimeout(wander,8000+Math.random()*13000);
+    roamTimer=setTimeout(wander,9500+Math.random()*6500);
   }
   if(state.config.ritmo!=='quieta'){
-    const surprise=()=>{
-      if(!drag && !busy && mode==='none' && !anim){
-        if(state.config.rabiscar && Math.random()<.4)draw();
-        else greet();
-      }
-      idleTimer=setTimeout(surprise,interval());
+    const next=()=>{
+      if(!state?.ativo||state.pausa)return;
+      const first=!welcomed;
+      if(!drag&&!busy&&mode==='none'&&!anim){welcomed=true;surprise(first).catch(()=>{});}
+      idleTimer=setTimeout(next,welcomed?(state.config.ritmo==='curiosa'?155000:69000)*(1+Math.random()*.45):8500);
     };
-    const interval=()=>(state.config.ritmo==='curiosa'?240000:60000)*(1+Math.random());
-    idleTimer=setTimeout(surprise,interval());
+    idleTimer=setTimeout(next,welcomed?75000:4600);
   }
 }
 
@@ -197,7 +251,7 @@ function show(next,ttl=0){
 }
 function draw(key){
   theme=themes.includes(key)&&key!=='surprise'?key:random(themes.filter(k=>k!=='surprise' && k!==theme));
-  $('caption').textContent=local(theme);
+  $('caption').title='';$('caption').textContent=local(theme);
   show('paper',23000);
   sketch($('drawing'),theme,reduced.matches);
 }
@@ -228,7 +282,7 @@ function available(){
 }
 function chatEvent({kind,text}){
   if(!state)return;
-  if(kind==='troca'){clearHistory();show('none');return;}
+  if(kind==='troca'){artwork=null;clearHistory();show('none');return;}
   if(kind==='state'){
     busy=text==='busy';
     if(busy){
@@ -268,16 +322,15 @@ function chatEvent({kind,text}){
 async function send(){
   const text=message.value.trim();
   if(!text || busy || pending)return;
-  const picture=drawingRequest(text);
-  if(picture){message.value='';available();draw(picture);return;}
+  dismissed=false;
   pending=text;
   available();
   try{
     if(!await call('pet_send',text))throw Error();
     if(message.value.trim()===text)message.value='';
-  }catch{
+  }catch(e){
     pending='';own=false;
-    $('answer').textContent=local('failed');
+    $('answer').textContent=label(state.lang,errorLabel(e))||local('failed');
   }
   available();
   message.focus();
@@ -288,10 +341,10 @@ message.onkeydown=e=>{
   if(e.key==='Enter' && !e.shiftKey && !e.isComposing){e.preventDefault();send();}
 };
 $('speech').onclick=openChat;
-$('draw').onclick=()=>draw();
-$('replay').onclick=()=>draw(theme);
+$('draw').onclick=()=>{if(artwork)paintIdea(artwork);else draw()};
+$('replay').onclick=()=>!theme&&artwork?paintIdea(artwork):draw(theme);
 $('next').onclick=()=>draw();
-$('fly').onclick=fly;
+$('fly').onclick=()=>visit(true);
 $('spin').onclick=spin;
 $('pause').onclick=()=>call('pet_pause').then(data=>apply(data)).catch(()=>speak(local('unavailable')));
 $('exit').onclick=()=>call('pet_close').catch(()=>speak(local('unavailable')));
@@ -317,7 +370,7 @@ plush.onpointermove=e=>{
   const dx=e.screenX-drag.startX,dy=e.screenY-drag.startY;
   sample(e);
   if(!drag.moved && Math.hypot(dx,dy)<5)return;
-  if(!drag.moved){drag.moved=true;show('none');}
+  if(!drag.moved){perched=null;drag.moved=true;show('none');}
   p.x=clamp(drag.x+dx,0,bounds.right);
   p.y=clamp(drag.y+dy,bounds.top,bounds.floor);
   paint();
@@ -335,14 +388,22 @@ plush.onlostpointercapture=()=>{if(drag){drag=null;wake();}};
 function control({state:data,action,theme}){
   if(!data?.ativo)return;
   apply(data,action==='monitor');
-  if(action==='visitar')fly();
+  if(action==='visitar')visit(true);
   if(action==='rabiscar')draw(theme);
   if(action==='demonstrar')spin();
-  if(action==='puxar')greet();
+  if(action==='puxar')surprise(false,true);
 }
 async function init(){
   const {event}=window.__TAURI__;
   await event.listen('pet-control',e=>control(e.payload));
+  await event.listen('pet-idea',e=>onIdea(e.payload));
+  await event.listen('pet-thinking',e=>{
+    const img=$('body').querySelector('img');
+    clearTimeout(spinTimer);
+    img.src=e.payload?'osage-costas.png':'osage.png';
+    $('thinking').hidden=!e.payload;
+  });
+  setInterval(followWindow,350);
   await event.listen('pet-chat',e=>chatEvent(e.payload));
   const palette=value=>document.body.dataset.tema=value;
   await event.listen('pet-palette',e=>palette(e.payload));

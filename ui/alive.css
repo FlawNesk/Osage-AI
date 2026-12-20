@@ -92,3 +92,10 @@
   #al-conversa{min-height:290px;max-height:52vh}
   #alive .al-nav{flex-wrap:wrap}
 }
+#alive #al-habitos section {display:grid;gap:10px;border:1px solid var(--edge);padding:12px;border-radius:12px;background:var(--shelf);color:var(--ink)}
+#alive #al-habitos [hidden] {display:none!important}
+#alive #al-habitos small {font-size:12px;line-height:1.5;color:var(--muted)}
+#alive #al-habitos .al-acoes {flex-wrap:wrap;gap:6px}
+#alive #al-habitos label {display:flex;align-items:center;gap:12px;justify-content:space-between}
+#alive #al-subject {padding:10px;border:1px solid var(--edge);background:var(--plate);color:var(--ink);width:100%;border-radius:8px}
+body.studio #alive #al-aviso:not([hidden]) {color:var(--warn);padding:8px;background:var(--shelf);border-radius:8px}

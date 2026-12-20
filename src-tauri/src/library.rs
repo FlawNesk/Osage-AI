@@ -129,7 +129,7 @@ pub async fn call(app: &AppHandle, m: &str, a: &[V]) -> Reply {
     let k = text(a, 0);
     match m {
         "preferencias" => Ok(
-            json!({"linux":cfg!(target_os="linux"),"valores":*s.prefs.lock().unwrap(),"pelucias":files(dir),"legacy":sessions::old_file().is_some()}),
+            json!({"safe":crate::safe_mode(),"linux":cfg!(target_os="linux"),"valores":*s.prefs.lock().unwrap(),"pelucias":files(dir),"legacy":sessions::old_file().is_some()}),
         ),
         "ajustar" => {
             let v = a.get(1).ok_or("Value required")?;

@@ -54,6 +54,19 @@ const alive=(()=>{
         </div>
       </div>
       <div id="al-habitos" hidden>
+        <label><span data-t="ai"></span><input id="al-ai" type="checkbox"></label>
+        <small data-t="private"></small>
+        <section id="al-grants">
+          <h3 data-t="grants"></h3>
+          <label><span data-t="perch"></span><input id="al-perch" type="checkbox"></label>
+          <label><span data-t="nudge"></span><input id="al-nudge" type="checkbox"></label>
+          <label><span data-t="vision"></span><input id="al-vision" type="checkbox"></label>
+          <div class="al-acoes"><button id="al-look" data-t="look"></button><button id="al-sketch" data-t="sketchScreen"></button></div>
+        </section>
+        <section id="al-free">
+          <input type="text" id="al-subject" maxlength="950" autocomplete="off">
+          <div class="al-acoes"><button id="al-imagine" data-t="imagine"></button><button id="al-edit" data-t="change"></button></div>
+        </section>
         <h3 data-t="notebook"></h3>
         <div id="al-paper"><svg viewBox="0 0 200 138" id="al-art" aria-hidden="true"></svg></div>
         <div class="al-acoes">
@@ -69,7 +82,7 @@ const alive=(()=>{
         <label id="al-auto"><span data-t="sketch"></span><input id="al-rabiscos" type="checkbox"></label>
         <label><span data-t="mirror"></span><input id="al-mirror" type="checkbox"></label>
         <button id="al-puxar" data-t="say"></button>
-        <small data-t="private"></small>
+
         <small id="al-stage" data-t="stage" hidden></small>
       </div>
     </section>`;
@@ -78,7 +91,7 @@ const alive=(()=>{
   const el=k=>dlg.querySelector('#al-'+k);
   const lang=()=>document.documentElement.lang||'en';
   const turns=document.getElementById('turns');
-  const keys={andar:'andar',gravity:'gravity',size:'size',mirror:'mirror',rabiscos:'rabiscar',ritmo:'ritmo'};
+  const keys={ai:'ai',perch:'perch',andar:'andar',gravity:'gravity',size:'size',mirror:'mirror',rabiscos:'rabiscar',ritmo:'ritmo'};
   let state={},local,loaded=false,sending=false,turning,renderFrame;
   const field=el('texto'), mural=el('mural');
 
@@ -87,6 +100,14 @@ const alive=(()=>{
     state=data;
     if(!local)return;
     const active=state.ativo;
+    el('grants').hidden=!state.windows;
+    for(const k of ['vision','nudge']){
+      el(k).disabled=!active||state.pausa||(k==='nudge'&&!state.config.perch);
+      el(k).checked=!!state[k];
+    }
+    for(const k of ['look','sketch'])el(k).disabled=!state.vision||state.pausa||sending;
+    for(const k of ['imagine','edit'])el(k).disabled=state.pausa||sending;
+    el('subject').placeholder=el('subject').ariaLabel=local('subject');
     const status=local(!active?'off':state.pausa?'paused':'on');
     button.dataset.on=dlg.dataset.on=active&&!state.pausa?'sim':'nao';
     button.querySelector('small').textContent=active?status:local('desktop');
@@ -134,9 +155,9 @@ const alive=(()=>{
       const result=await window.osage.api.acionar_alive(name,{...data,lang:lang()});
       mostrar(result);
       return result;
-    }catch{
+    }catch(e){
       mostrar(state);
-      alertUser('unavailable');
+      report(e);
     }
   }
   function updateSend(){
@@ -218,11 +239,28 @@ const alive=(()=>{
     control.onchange=()=>action('ajustar',{key,value:control.type==='checkbox'?control.checked:
       control.type==='range'?Number(control.value):control.value});
   }
+  const report=e=>{
+    const key=['offline','permission','drawing','busy'].includes(e)?e:'denied';
+    alertUser(key);
+  };
   async function perguntaVisual(text){
     if(!state.ativo)return false;
-    const theme=(await shared).drawingRequest(text);
-    if(!theme)return false;
-    return (await action('rabiscar',{theme}))?.ativo?'aceito':'pendente';
+    try{
+      return (await window.osage.api.acionar_alive('visual',{texto:text,lang:lang()}))?'aceito':false;
+    }catch(e){report(e);if(!dlg.open){await abrir(true);report(e);}return 'pendente';}
+  }
+  for(const key of ['nudge','vision']){
+    el(key).onchange=()=>action(key,{enabled:el(key).checked});
+  }
+  for(const [id,cmd] of Object.entries({imagine:'draw',edit:'edit',look:'look',sketch:'sketch'})){
+    el(id).onclick=async()=>{
+      if(!state.ativo&&!(await action('ligar'))?.ativo)return;
+      const input=el('subject');
+      el(id).disabled=true;
+      const done=await perguntaVisual('/'+cmd+' '+input.value.trim());
+      if(done==='aceito')input.value='';
+      mostrar(state);
+    };
   }
   async function send(){
     if(el('enviar').disabled)return;
@@ -230,13 +268,12 @@ const alive=(()=>{
     sending=true;
     updateSend();
     try{
-      const drawing=await perguntaVisual(original);
-      const accepted=drawing?drawing==='aceito':await action('responder',{texto:original.trim()});
+      const accepted=await action('responder',{texto:original.trim()});
       if(accepted && original===field.value)field.value='';
-      if(!accepted)alertUser('failed');
+      if(!accepted&&el('aviso').hidden)alertUser('failed');
     }finally{
       sending=false;
-      updateSend();
+      mostrar(state);
       field.focus();
     }
   }

@@ -37,6 +37,7 @@ jobs:
           workspaces: src-tauri
       - run: npm ci --ignore-scripts
       - run: node mailbox/test.mjs
+      - run: node --test tests/pet.test.mjs
       - run: cargo test --manifest-path src-tauri/Cargo.toml --release --features custom-protocol --locked
       - name: Windows MSI
         if: runner.os == 'Windows'

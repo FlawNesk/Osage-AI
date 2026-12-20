@@ -44,14 +44,14 @@ impl Store {
             total: 0,
         })
     }
-    fn list(&self) -> rusqlite::Result<V> {
+    pub(crate) fn list(&self) -> rusqlite::Result<V> {
         let mut q = self
             .db
             .prepare("SELECT id,titulo,pasta,provedor FROM sessao ORDER BY alterada DESC")?;
         let items=q.query_map([],|r| Ok(json!({"id":r.get::<_,String>(0)?,"titulo":r.get::<_,Option<String>>(1)?,"pasta":r.get::<_,String>(2)?,"provedor":r.get::<_,String>(3)?})))?.collect::<Result<Vec<_>,_>>()?;
         Ok(json!({"atual":self.active,"lista":items}))
     }
-    fn new_session(&mut self, id: &str, folder: &str) -> rusqlite::Result<()> {
+    pub(crate) fn new_session(&mut self, id: &str, folder: &str) -> rusqlite::Result<()> {
         let k = uuid::Uuid::new_v4().simple().to_string();
         self.db.execute(
             "INSERT INTO sessao(id,provedor,pasta,alterada)VALUES(?,?,?,?)",

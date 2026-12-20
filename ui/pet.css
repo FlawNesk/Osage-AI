@@ -84,3 +84,5 @@ textarea::placeholder{color:#a3bbce}
 body[data-tema=estacao] :is(#flight-art,#chat) {filter:grayscale(1)}
 body[data-tema=estacao] #send,body[data-tema=estacao] #chat header strong:before {background:#f0f0ef}
 body[data-tema=ciclone] #send,body[data-tema=ciclone] #chat header strong:before {background:#93bde1}
+#paper #drawing path {stroke:#222}
+#paper #caption {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}

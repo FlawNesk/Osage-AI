@@ -42,7 +42,7 @@ const extras = {
         <small>Use apenas um endereço HTTPS de confiança.</small>
         <input id="mail-url" type="url" dir="ltr" aria-label="Endereço da caixa postal" placeholder="https://mail.example.org" autocomplete="off">
         <button id="mail-link">Aplicar endereço</button>
-        <button id="mail-off">Desconectar</button>
+        <button id="mail-reset" data-raw>Osage AI</button><button id="mail-off">Desconectar</button>
       </details>
       <label class="campo" for="sender"><span>Nome ou apelido *</span>
         <input id="sender" autocomplete="off" dir="auto" maxlength="80" required placeholder="Como devo te chamar?" aria-describedby="sender-help"></label>
@@ -139,6 +139,7 @@ const extras = {
       const valor=$('#mail-url').value.trim();
       if(valor)configurar(valor);else status('Confira o endereço da caixa postal.');
     };
+    $('#mail-reset').onclick=async()=>configurar(await api().correio_original());
     $('#mail-off').onclick=()=>configurar('');
     let attachment='';
     const format=(type,bytes)=>type.split('/')[1].toUpperCase()+' · '+Math.ceil(bytes/1024)+' KiB';

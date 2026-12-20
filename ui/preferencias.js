@@ -488,6 +488,12 @@ const painel = (() => {
         const data=await osage.api.preferencias();
         opcoesPelucia(data.pelucias);
         Object.assign(valores,data.valores);window.legacyAvailable=data.legacy;
+        if(data.safe){
+          // Session-only fallback. The user's saved preferences stay intact.
+          Object.assign(valores,{efeitos:false,cidade:false,abertura:'direta',guarda_chuva:false,
+            turma:'solo',paralaxe:false,wall:false,retrato:'original'});
+          document.body.dataset.safe='true';
+        }
         if(data.linux){
           // Keep the animated portrait, without starting a WebKit multimedia pipeline.
           document.body.dataset.linux='true';

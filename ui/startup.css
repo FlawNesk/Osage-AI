@@ -1,3 +1,5 @@
+body[data-safe=true] *,body[data-safe=true] *::before,body[data-safe=true] *::after {animation:none!important;transition:none!important;backdrop-filter:none!important}
+body[data-safe=true] :is(.atmosfera,.dust,.studio-record,#retrato-volume){display:none!important}
 html.starting {background:#242424}
 html.starting body,html.starting dialog,html.starting dialog::backdrop {visibility:hidden!important}
 html.starting *,html.starting *::before,html.starting *::after {transition:none!important}
