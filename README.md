@@ -36,7 +36,7 @@ Run `cargo test --manifest-path src-tauri/Cargo.toml --release --locked --featur
 
 ## Customization
 
-Weather Station pairs a black record with a gray skyline. Choose Red Signal to keep the warm white panels and red vinyl, or Anticyclone for pink and blue accents. The chat starts with a rotatable ASCII plush. The original portrait remains available in **Appearance → Chat portrait**.
+Weather Station pairs a black record with a gray skyline. Choose Red Signal to keep the warm white panels and red vinyl, or Anticyclone for pink and blue accents. New profiles start with the original ASCII artwork. Choose the rotatable 3D plush in **Appearance → Chat portrait**.
 
 | Chat | Red Signal |
 | --- | --- |
@@ -46,8 +46,18 @@ Weather Station pairs a black record with a gray skyline. Choose Red Signal to k
 
 Open Settings → Appearance → Theme studio to adjust six colors. Export a JSON file or import [After the train](themes/after-the-train.json), then apply it. You can also add a local PNG companion and choose a still or animated wallpaper. Share theme files as pull requests for review.
 
+## Desktop companion
+
+Open **Osage → Behavior** and select **Put on desktop**. Click the plush to chat without bringing up the full app. The default greeting and occasional surprises are local. Choose **Only on request** to silence them.
+
+- Ask for a subject in your own words or use `/draw a dragon riding a bicycle`. Follow with `/edit give it a raincoat`. The last generated sketch is kept in memory for this companion and chat. The caption remains in the conversation. The Sketchbook buttons are also available offline.
+- **Let the model start conversations** opts into occasional requests with recent chat context. This may use your provider quota. Paid OpenRouter routes are excluded from companion-generated ideas.
+- On Windows, **Visit window edges** uses visible window geometry. **Let Osage move other windows** is separate and off by default. Osage can nudge eligible windows horizontally. Pause or exit the companion to revoke access.
+- **Share this monitor with the model** allows sending a reduced image of the entire companion display. Use a vision-capable model with `/look` or `/sketch`. Enabling both online initiative and screen sharing allows automatic screenshots. Hide sensitive information first. Change monitor, pause or close to revoke. On Linux the desktop window and capture controls are unavailable.
+- For feedback open **Settings → Mailbox**. The default address is prefilled. Paste the invite from the maintainer and send your message. The ZIP option only saves a local file.
+
 ## Project status
 
-Version 0.2.0 is the first public native preview. Some features from the private Windows experiment are absent, including voice, screen observation, controlling other apps' windows and the CLI account connector. Browser automation requires explicit setup of a local MCP server. Updates open the public releases page for manual installation. Performance varies by device and webview.
+Version 0.2.1 is a public native preview. Voice and the CLI account connector remain outside this build. Browser automation requires explicit setup of a local MCP server. Updates open the public releases page for manual installation. Performance varies by device and webview.
 
 The source code is under the [MIT license](LICENSE). Artwork, audio, character designs, names and third-party materials belong to their respective owners. Their inclusion in the app does not relicense them under MIT. For feedback with attachments, see [mailbox setup](mailbox/README.md).

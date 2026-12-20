@@ -12,8 +12,15 @@ pub fn write(path: &Path, data: &[u8]) -> Result<(), String> {
             "Unable to save local file.".to_owned()
         })
 }
+#[cfg(test)]
+#[test]
+fn default_portrait_allows_explicit_3d() {
+    assert_eq!(defaults()["retrato"], "original");
+    assert!(valid("retrato", &json!("volume")));
+}
+
 fn defaults() -> V {
-    json!({"idioma":"en","fit":"cover","tema":"estacao","turma":"passeio","trilha":"desligada","abertura":"completa","retrato":"volume","fonte":"normal","largura":"padrao","envio":"enter","discord_rpc":false,"guide_key":false,"guide_chat":false,"wait_long":false,"check_launch":true,"wall":false,"dark":42,"horizontal":50,"vertical":50,"favoritos":[],"volume":80,"pelucia":"original","reacao":true,"efeitos":true,"guarda_chuva":true,"cidade":true,"paralaxe":true,"aura":true,"inercia":true,"repulsao":true,"customPalette":null})
+    json!({"idioma":"en","fit":"cover","tema":"estacao","turma":"passeio","trilha":"desligada","abertura":"completa","retrato":"original","fonte":"normal","largura":"padrao","envio":"enter","discord_rpc":false,"guide_key":false,"guide_chat":false,"wait_long":false,"check_launch":true,"wall":false,"dark":42,"horizontal":50,"vertical":50,"favoritos":[],"volume":80,"pelucia":"original","reacao":true,"efeitos":true,"guarda_chuva":true,"cidade":true,"paralaxe":true,"aura":true,"inercia":true,"repulsao":true,"customPalette":null})
 }
 fn palette(v: &V) -> bool {
     let Some(obj) = v.as_object() else {

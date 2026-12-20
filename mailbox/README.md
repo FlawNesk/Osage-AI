@@ -1,13 +1,13 @@
-# Private mailbox for Osage AI 0.2.0
+# Private mailbox for Osage AI 0.2.1
 
-The desktop app starts offline. Users can save an unencrypted ZIP with feedback.txt and one original attachment. Online delivery requires an operator-provided HTTPS origin and a separate invite. No service URL, invitation, admin key, bot credential or Discord account is built into the client.
+The official client includes the public HTTPS mailbox address. Users need an invitation to send. Bot credentials, invitations and owner IDs stay outside the client. Users can disconnect, restore the official address with the Osage AI button or set a different origin. Local ZIP export remains offline and unencrypted.
 
 ## Upgrade an existing 0.1.7 mailbox
 
 1. Back up D1 privately. Keep the existing Worker name, hostname, D1 database ID, DB binding, secret names, Discord bot, owner and schedule. Do not create a second database for this path. Keep any existing PLAYTEST_VERSION setting if old clients still use the version route.
 2. In this directory copy wrangler.toml.example to the ignored wrangler.toml. Use the actual deployment settings from your private configuration, including routes or custom domains. Review the diff before deployment.
 3. Apply schema.sql to that same database before updating the Worker. The SQL is repeatable. It creates the reply_media table and a partial index. Existing tickets, image data URIs, reply text, queue attempts, DM links and cursor remain in place. The regular 30-day expiry still runs. The service never touches desktop chat history.
-4. Deploy the Worker with the same bindings and verify an existing text receipt from a beta client. Old clients still use POST /tickets and GET /reply. Viewing new media replies requires 0.2.0. The new app uses a separate vault namespace and does not import private beta credentials. Keep the old client/account for earlier receipts.
+4. Deploy the Worker with the same bindings and verify an existing text receipt from a beta client. Old clients still use POST /tickets and GET /reply. Viewing new media replies requires 0.2.0 or later. The new app uses a separate vault namespace and does not import private beta credentials. Keep the old client/account for earlier receipts.
 5. For rollback, keep the added table/index and restore the previous Worker version. Drain new media notifications first, since the beta sender treats all uploads as JPEG. Do not reset the cursor or reimport data during an ordinary upgrade.
 
 ## Operator commands
@@ -31,7 +31,7 @@ npx wrangler secret put DISCORD_BOT_TOKEN
 npx wrangler secret put DISCORD_OWNER_ID
 ```
 
-Keep ADMIN private to the operator. Share only the origin and INVITE with intended senders. Rotate the invitation if disclosed. Keep secrets out of source, logs and URLs. Protect the service with appropriate Cloudflare request limits. The shared invite does not identify individual users. The Worker requires both ADMIN and INVITE to serve authenticated APIs.
+Keep ADMIN private to the operator. The service origin is public. Share the INVITE only with intended senders. Rotate the invitation if disclosed. Keep secrets out of source, logs and URLs. Protect the service with appropriate Cloudflare request limits. The shared invite does not identify individual users. The Worker requires both ADMIN and INVITE to serve authenticated APIs.
 
 ## Send and reply
 

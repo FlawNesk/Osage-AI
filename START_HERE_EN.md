@@ -1,6 +1,6 @@
-# Osage AI 0.2.0 · First run
+# Osage AI 0.2.1 · First run
 
-**Windows x64** · Download `Osage-AI_0.2.0_windows_x64.msi` from the [official release](https://github.com/FlawNesk/Osage-AI/releases/tag/v0.2.0). Run it and open **Osage AI** from Start. The installer is unsigned. If Windows blocks it, stop and report the warning. You need WebView2. The MSI can download it from Microsoft when missing. The optional ZIP requires an existing WebView2 installation. Extract it before starting `osage-ai.exe`.
+**Windows x64** · Download `Osage-AI_0.2.1_windows_x64.msi` from the [official release](https://github.com/FlawNesk/Osage-AI/releases/tag/v0.2.1). Run it and open **Osage AI** from Start. The installer is unsigned. If Windows blocks it, stop and report the warning. You need WebView2. The MSI can download it from Microsoft when missing. The optional ZIP requires an existing WebView2 installation. Extract it before starting `osage-ai.exe`.
 
 **Linux x86_64** · See the [Linux guide](https://github.com/FlawNesk/Osage-AI/blob/main/docs/LINUX.md) for AppImage and Debian packages.
 
@@ -19,7 +19,7 @@ You need internet access, your own NVIDIA account with API access and a working 
 
 Check your internet access. For an invalid key, verify that the key came from NVIDIA. For rate limits or an unavailable model, wait before trying again. On Linux, unlock the desktop keyring first.
 
-Send the following privately to your host or use **Settings → Mailbox** if you have an address and invite. Saving a ZIP alone does not send it.
+Send the following privately to your host or use **Settings → Mailbox** if you have an invite. The official address is prefilled. Saving a ZIP alone does not send it.
 
 - App version and Windows version or Linux distribution
 - Last successful step (download / open / get a key / connect / receive a reply)
