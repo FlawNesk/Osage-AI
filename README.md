@@ -4,6 +4,10 @@ A fan-made desktop companion for Windows and Linux. Chat with a hosted model, ma
 
 **[Downloads](https://github.com/FlawNesk/Osage-AI/releases) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Music](docs/music.md)**
 
+![Weather Station, the default monochrome launcher](docs/preview/launcher.png)
+
+[First run guide](START_HERE_EN.md) · [Linux packages](docs/LINUX.md)
+
 ## First run
 
 1. Choose a package for your platform from Releases. Windows x64 uses the MSI. Linux x86_64 uses the native build. Windows builds are unsigned. If Windows blocks the app, stop and report the warning.
@@ -31,6 +35,14 @@ npm run dev
 Run `cargo test --manifest-path src-tauri/Cargo.toml --release --locked --features custom-protocol` for the Rust tests and `node mailbox/test.mjs` for offline mailbox tests. To package, run `npm run build -- --bundles msi` on Windows or `npm run build -- --bundles deb,appimage` on Linux. The app embeds the static frontend. No Python, Java runtime, Wine or local model is required.
 
 ## Customization
+
+Weather Station pairs a black record with a gray skyline. Choose Red Signal to keep the warm white panels and red vinyl, or Anticyclone for pink and blue accents. The chat starts with a rotatable ASCII plush. The original portrait remains available in **Appearance → Chat portrait**.
+
+| Chat | Red Signal |
+| --- | --- |
+| ![Chat, session sidebar and ASCII plush](docs/preview/chat.png) | ![Red Signal launcher](docs/preview/red-signal.png) |
+
+![Eight themes under Appearance](docs/preview/settings.png)
 
 Open Settings → Appearance → Theme studio to adjust six colors. Export a JSON file or import [After the train](themes/after-the-train.json), then apply it. You can also add a local PNG companion and choose a still or animated wallpaper. Share theme files as pull requests for review.
 
