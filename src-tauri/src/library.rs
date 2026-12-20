@@ -13,7 +13,7 @@ pub fn write(path: &Path, data: &[u8]) -> Result<(), String> {
         })
 }
 fn defaults() -> V {
-    json!({"idioma":"en","fit":"cover","tema":"estacao","turma":"passeio","trilha":"desligada","abertura":"completa","retrato":"original","fonte":"normal","largura":"padrao","envio":"enter","discord_rpc":false,"guide_key":false,"guide_chat":false,"wait_long":false,"check_launch":true,"wall":false,"dark":42,"horizontal":50,"vertical":50,"favoritos":[],"volume":80,"pelucia":"original","reacao":true,"efeitos":true,"guarda_chuva":true,"cidade":true,"paralaxe":true,"aura":true,"inercia":true,"repulsao":true,"customPalette":null})
+    json!({"idioma":"en","fit":"cover","tema":"estacao","turma":"passeio","trilha":"desligada","abertura":"completa","retrato":"volume","fonte":"normal","largura":"padrao","envio":"enter","discord_rpc":false,"guide_key":false,"guide_chat":false,"wait_long":false,"check_launch":true,"wall":false,"dark":42,"horizontal":50,"vertical":50,"favoritos":[],"volume":80,"pelucia":"original","reacao":true,"efeitos":true,"guarda_chuva":true,"cidade":true,"paralaxe":true,"aura":true,"inercia":true,"repulsao":true,"customPalette":null})
 }
 fn palette(v: &V) -> bool {
     let Some(obj) = v.as_object() else {
@@ -141,6 +141,10 @@ pub async fn call(app: &AppHandle, m: &str, a: &[V]) -> Reply {
             next[k] = v.clone();
             write(&dir.join("preferences.json"), next.to_string().as_bytes())?;
             *prefs = next;
+            drop(prefs);
+            if k == "tema" {
+                let _ = app.emit_to("pet", "pet-palette", v);
+            }
             Ok(V::Null)
         }
         "imagem_pelucia" => {

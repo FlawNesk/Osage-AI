@@ -35,7 +35,7 @@ const painel = (() => {
     <nav aria-label="Seções das preferências"></nav>
     <div class="pref-pagina" data-pagina="Aparência">
       ${seletor('idioma','Idioma',[['en','English'],['es','Español'],['ja','日本語'],['pt-BR','Português (Brasil)']])}
-      ${seletor('tema','Tema',[['estacao','Weather Station'],['ciclone','Anticyclone'],['grafite','Grafite'],['chuva','Chuva'],['madrugada','Madrugada'],['aurora','Aurora'],['ocaso','Fim de tarde']])}
+      ${seletor('tema','Tema',[['estacao','Weather Station'],['ciclone','Anticyclone'],['sinal','Red Signal'],['grafite','Grafite'],['chuva','Chuva'],['madrugada','Madrugada'],['aurora','Aurora'],['ocaso','Fim de tarde']])}
       ${diagnostico?'':chave('guarda_chuva','Guarda-chuva 3D em ASCII')}
       ${chave('cidade','Cidade e trem ao fundo')}
       ${diagnostico?'':seletor('retrato','Retrato do chat',[['original','ASCII original'],['volume','Pelúcia 3D em ASCII']])}

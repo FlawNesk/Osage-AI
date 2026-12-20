@@ -211,6 +211,7 @@ async fn call(window: tauri::WebviewWindow, app: AppHandle, method: String, args
         "abrir_releases" => web_link(format!("{REPO}/releases/latest")),
         "orquestra_estado" | "orquestra_definir" => music::call(&app, m, a).await,
         "acionar_alive" => pet::call(&app, m, a).await,
+        "pet_palette" => Ok(s.prefs.lock().unwrap()["tema"].clone()),
         _ if m.starts_with("pet_") => pet::call(&app, m, a).await,
         _ if m.starts_with("correio_") => mail::call(&app, m, a).await,
         "abrir_chave_nvidia"

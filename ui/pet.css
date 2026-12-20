@@ -81,3 +81,6 @@ textarea::placeholder{color:#a3bbce}
 }
 @keyframes jet{to{scale:.9 .63}}
 @keyframes shelter{from{rotate:-6deg}to{rotate:6deg}}
+body[data-tema=estacao] :is(#flight-art,#chat) {filter:grayscale(1)}
+body[data-tema=estacao] #send,body[data-tema=estacao] #chat header strong:before {background:#f0f0ef}
+body[data-tema=ciclone] #send,body[data-tema=ciclone] #chat header strong:before {background:#93bde1}

@@ -44,30 +44,47 @@ jobs:
       - name: Linux executable and Debian package
         if: runner.os == 'Linux'
         run: npm run build -- --ci --bundles deb
-      - name: Linux launch check
-        if: runner.os == 'Linux'
-        run: |
-          export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
-          dbus-run-session -- xvfb-run -a sh -ec '
-            src-tauri/target/release/osage-ai &
-            pid=$!
-            sleep 8
-            kill -0 "$pid"
-            xdotool search --onlyvisible --name "Osage AI"
-            import -window root linux-window.png
-            kill "$pid"
-          '
-      - name: Save the Linux smoke test screen
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-smoke
-          path: linux-window.png
       - name: Linux AppImage
         if: runner.os == 'Linux'
         run: npm run build -- --ci --bundles appimage
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: Open both Linux packages in clean profiles
+        if: runner.os == 'Linux'
+        run: |
+          set -eu
+          export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+          bundle="$PWD/src-tauri/target/release/bundle"
+          mkdir -p "$RUNNER_TEMP/launch"
+          cd "$RUNNER_TEMP/launch"
+          dpkg-deb -x "$bundle"/deb/*.deb deb
+          "$bundle"/appimage/*.AppImage --appimage-extract >/dev/null
+          for edition in deb appimage; do
+            if [ "$edition" = deb ]; then
+              exe="$PWD/deb/usr/bin/osage-ai"
+            else
+              exe="$PWD/squashfs-root/AppRun"
+            fi
+            export XDG_DATA_HOME="$PWD/$edition-profile"
+            export XDG_CONFIG_HOME="$PWD/$edition-settings"
+            export XDG_CACHE_HOME="$PWD/$edition-cache"
+            dbus-run-session -- xvfb-run -a sh -ec '
+              "$1" &
+              pid=$!
+              trap "kill $pid 2>/dev/null || true" EXIT
+              sleep 8
+              kill -0 "$pid"
+              xdotool search --onlyvisible --name "Osage AI"
+              import -window root "$2"
+            ' smoke "$exe" "$GITHUB_WORKSPACE/linux-$edition.png"
+          done
+      - name: Save the Linux smoke test screens
+        if: runner.os == 'Linux' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-smoke
+          path: linux-*.png
+
       - name: Archive packages
         if: always()
         uses: actions/upload-artifact@v4

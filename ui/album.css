@@ -1,5 +1,5 @@
 /* Two album palettes, independent of the user's wallpaper. */
-body[data-tema=estacao],[data-amostra=estacao] {
+body:is([data-tema=estacao],[data-tema=sinal]),[data-amostra=estacao],[data-amostra=sinal] {
  --alto:#262629;--horizonte:#d5d3d0;--bairro:#898888;--torre:#49494c;--telhado:#222224;--ceu:#18181a;--luz-a:#777;--luz-b:#464648;
  --acento:#e5e4df;--quente:#fbf9f2;--gelo:#f3f2ef;--vidro:#18181af7;--ink:#f1f0ec;--muted:#c1c0bd;--panel:#1a1a1c;
 }
@@ -7,19 +7,19 @@ body[data-tema=ciclone],[data-amostra=ciclone] {
  --alto:#79797a;--horizonte:#cccccc;--bairro:#77777a;--torre:#3a3a3b;--telhado:#202021;--ceu:#242426;--luz-a:#8a8a8b;--luz-b:#434345;
  --acento:#ef9a9f;--quente:#8fb6dd;--gelo:#f4f4f4;--vidro:#1c1c1ef7;--ink:#f6f6f6;--muted:#c8c8ca;--panel:#1b1b1d;
 }
-body[data-tema=estacao]:not(.wall-on) .atmosfera,body[data-tema=estacao] :is(.dust,.portrait:before,.portrait:after) {filter:grayscale(1)}
-body:is([data-tema=estacao],[data-tema=ciclone]) :is(.boas-vindas,.settings) {
+body:is([data-tema=estacao],[data-tema=sinal]):not(.wall-on) .atmosfera,body:is([data-tema=estacao],[data-tema=sinal]) :is(.dust,.portrait:before,.portrait:after) {filter:grayscale(1)}
+body:is([data-tema=estacao],[data-tema=sinal],[data-tema=ciclone]) :is(.boas-vindas,.settings) {
  background:linear-gradient(135deg,color-mix(in srgb,var(--panel),var(--acento) 7%),var(--panel) 68%);
  border-color:#ffffff23;box-shadow:0 22px 66px #0003;
 }
-body:is([data-tema=estacao],[data-tema=ciclone]) :is(.boas-vindas h2,.caption p,.nome-jp,.nuvem-atalho,.link-inicio,#sessao-resumo) {color:var(--gelo)}
-body:is([data-tema=estacao],[data-tema=ciclone]) :is(.nuvem-atalho,.link-inicio:hover) {background:#fff1;border-color:#fff3}
-body:is([data-tema=estacao],[data-tema=ciclone]) :is(.iniciar,#send) {color:var(--panel);background:var(--acento);border:0}
-body:is([data-tema=estacao],[data-tema=ciclone]) .iniciar:hover {background:var(--quente);transform:translateY(-2px)}
-body:is([data-tema=estacao],[data-tema=ciclone]) :is(.compose,dialog,.msg.user,#atividade,#sessoes) {color:var(--ink);background:color-mix(in srgb,var(--vidro) 87%,transparent);border-color:#fff3}
-body[data-tema=estacao] :is(.titlebar,header:not(dialog *),.compose .tools,#sessoes,#atividade,.msg.user,.nuvem-atalho,#busca-chat){filter:grayscale(1)}
-body:is([data-tema=estacao],[data-tema=ciclone]) >header {background:color-mix(in srgb,var(--panel) 74%,transparent);border-color:#fff1}
-body[data-tema=estacao] :is(.preferencias nav,.pref-pagina:not([data-pagina="Aparência"],[data-pagina="Fundo"],[data-pagina="Caixa postal"]),#or-conectar) {filter:grayscale(1)}
+body:is([data-tema=estacao],[data-tema=sinal],[data-tema=ciclone]) :is(.boas-vindas h2,.caption p,.nome-jp,.nuvem-atalho,.link-inicio,#sessao-resumo) {color:var(--gelo)}
+body:is([data-tema=estacao],[data-tema=sinal],[data-tema=ciclone]) :is(.nuvem-atalho,.link-inicio:hover) {background:#fff1;border-color:#fff3}
+body:is([data-tema=estacao],[data-tema=sinal],[data-tema=ciclone]) :is(.iniciar,#send) {color:var(--panel);background:var(--acento);border:0}
+body:is([data-tema=estacao],[data-tema=sinal],[data-tema=ciclone]) .iniciar:hover {background:var(--quente);transform:translateY(-2px)}
+body:is([data-tema=estacao],[data-tema=sinal],[data-tema=ciclone]) :is(.compose,dialog,.msg.user,#atividade,#sessoes) {color:var(--ink);background:color-mix(in srgb,var(--vidro) 87%,transparent);border-color:#fff3}
+body:is([data-tema=estacao],[data-tema=sinal]) :is(.titlebar,header:not(dialog *),.compose .tools,#sessoes,#atividade,.msg.user,.nuvem-atalho,#busca-chat){filter:grayscale(1)}
+body:is([data-tema=estacao],[data-tema=sinal],[data-tema=ciclone]) >header {background:color-mix(in srgb,var(--panel) 74%,transparent);border-color:#fff1}
+body:is([data-tema=estacao],[data-tema=sinal]) :is(.preferencias nav,.pref-pagina:not([data-pagina="Aparência"],[data-pagina="Fundo"],[data-pagina="Caixa postal"]),#or-conectar) {filter:grayscale(1)}
 .entrada-osage .station-id {display:flex;align-items:center;gap:12px;font:10px/1.4 Consolas,monospace;letter-spacing:.22em;color:var(--acento)}
 .station-id i {height:1px;flex:1;background:linear-gradient(90deg,var(--acento),transparent)}
 .station-id b {font-weight:400;letter-spacing:.09em}
@@ -56,11 +56,11 @@ dialog.preferencias nav button {padding:7px 10px}
 .preferencias #submit-mail {color:#19191b;background:var(--acento)}
 @media(max-height:610px){.entrada-osage .boas-vindas {gap:9px;padding-block:16px}}
 
-body[data-tema=estacao] #empty::before {background:radial-gradient(ellipse closest-side,#171718c9 22%,#18181a82 60%,transparent)}
-body[data-tema=estacao]:has(.msg) #feed {background:linear-gradient(90deg,transparent,#111113d4 16%,#101013e6 50%,#111113d4 84%,transparent)}
+body:is([data-tema=estacao],[data-tema=sinal]) #empty::before {background:radial-gradient(ellipse closest-side,#171718c9 22%,#18181a82 60%,transparent)}
+body:is([data-tema=estacao],[data-tema=sinal]):has(.msg) #feed {background:linear-gradient(90deg,transparent,#111113d4 16%,#101013e6 50%,#111113d4 84%,transparent)}
 body.wall-on:has(.msg) #feed {background:linear-gradient(90deg,transparent,#11111361 20%,#11111378 50%,#11111361 80%,transparent)}
-body[data-tema=estacao] :is(.caption h1 span,#empty h1 span) {color:var(--acento)}
-body[data-tema=estacao] #sessao-resumo:before {background:var(--acento);box-shadow:0 0 0 4px #fff2}
+body:is([data-tema=estacao],[data-tema=sinal]) :is(.caption h1 span,#empty h1 span) {color:var(--acento)}
+body:is([data-tema=estacao],[data-tema=sinal]) #sessao-resumo:before {background:var(--acento);box-shadow:0 0 0 4px #fff2}
 body[data-tema=ciclone] :is(.caption h1 span,#empty h1 span) {color:var(--acento)}
 body[data-tema=ciclone] .station-id i {background:linear-gradient(90deg,var(--acento),var(--quente))}
 dialog.preferencias nav {display:grid;grid-template-columns:repeat(4,1fr);gap:4px}

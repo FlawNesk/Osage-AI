@@ -41,14 +41,28 @@ body.studio[data-tema=ciclone] {
   --good:#12654d; --warn:#86520c; --danger:#b02c37; --shade:#17132516;
   color-scheme: light;
 }
-@media (prefers-color-scheme: light) {
-  body.studio:is([data-tema=estacao],:not([data-tema])) {
-    --base:#f6f4ee; --plate:#fffefa; --shelf:#edeae3; --field:#fffefa;
-    --ink:#202021; --muted:#615f5d; --spot:#bd341f;
-    --good:#127051; --warn:#855210; --danger:#ac2530; --shade:#221e1517;
-    color-scheme: light;
-  }
+/* Weather Station is monochrome on both OS color schemes. The printed
+   warm-white edition stays selectable, including on dark desktops. */
+body.studio:is([data-tema=estacao],:not([data-tema])) {
+  --base:#242424; --plate:#303030; --shelf:#1b1b1b; --field:#151515;
+  --ink:#f5f5f4; --muted:#c3c3c3; --spot:#e1e1e1; --print:#dedede;
+  --good:#f4f4f4; --warn:#ffda96; --danger:#ffada7; --shade:#0004;
+  --record-rim:#f4f4f4;
+  color-scheme:dark;
 }
+body.studio[data-tema=sinal] {
+  --base:#f6f4ee; --plate:#fffefa; --shelf:#edeae3; --field:#fffefa;
+  --ink:#202021; --muted:#615f5d; --spot:#bd341f; --print:#f25136;
+  --good:#127051; --warn:#855210; --danger:#ac2530; --shade:#221e1517;
+  color-scheme:light;
+}
+body.studio[data-tema=estacao]:not(.user-palette) .studio-record {color:#171717;filter:grayscale(1)}
+body.studio[data-tema=estacao]:not(.user-palette) .studio-vinyl g {stroke:#eee;opacity:.19}
+body.studio[data-tema=estacao]:not(.user-palette) .om-poster {filter:grayscale(1)}
+body.studio[data-tema=estacao]:not(.user-palette) .om-poster svg>circle:first-of-type {fill:#212121}
+body.studio[data-tema=estacao]:not(.user-palette) :is(#retrato-volume,.studio-vinyl,.om-rail) {filter:grayscale(1)}
+body.studio[data-tema=estacao]:not(.user-palette) #titulo-inicio em {color:#bcbcbc}
+
 body.studio {
   --rule: color-mix(in srgb,var(--ink) 15%,transparent);
   --edge: color-mix(in srgb,var(--ink) 28%,transparent);
@@ -321,11 +335,19 @@ body.studio dialog.preferencias .paleta button:hover {translate:0 -2px}
   content:"✓";position:absolute;right:11px;top:11px;width:20px;line-height:20px;
   background:var(--ink);color:var(--base);border-radius:50%;font-weight:bold;box-shadow:0 1px 4px #0004;
 }
-body.studio dialog.preferencias .paleta button:nth-child(-n+2)::before {height:clamp(64px,11vh,120px)}
-body.studio dialog.preferencias .paleta button[data-amostra=estacao]::before {
+body.studio dialog.preferencias .paleta {grid-template-columns:repeat(15,minmax(0,1fr))}
+body.studio dialog.preferencias .paleta button {grid-column:span 3}
+body.studio dialog.preferencias .paleta button:nth-child(-n+3) {grid-column:span 5}
+@media (max-width:860px) {
+  body.studio dialog.preferencias .paleta {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.studio dialog.preferencias .paleta button:nth-child(n) {grid-column:span 1}
+}
+body.studio dialog.preferencias .paleta button:nth-child(-n+3)::before {height:clamp(64px,11vh,120px)}
+body.studio dialog.preferencias .paleta button[data-amostra=estacao]::before {filter:grayscale(1);--sun:#151515}
+body.studio dialog.preferencias .paleta button:is([data-amostra=estacao],[data-amostra=sinal])::before {
   background:linear-gradient(15deg,transparent 46%,#252528 46% 47%,transparent 47% 50%,#252528 50% 51%,transparent 51%),
     linear-gradient(86deg,transparent 20%,#242426 20% 22%,transparent 22%),
-    radial-gradient(circle at 67% 45%,#ef553d 17%,transparent 17.6%),
+    radial-gradient(circle at 67% 45%,var(--sun,#ef553d) 17%,transparent 17.6%),
     linear-gradient(-8deg,#232328 29%,transparent 29.5%),linear-gradient(#96969a,#e6e4df);
 }
 .studio .preferencias .paleta button[data-amostra=ciclone]::before {

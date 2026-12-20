@@ -344,6 +344,9 @@ async function init(){
   const {event}=window.__TAURI__;
   await event.listen('pet-control',e=>control(e.payload));
   await event.listen('pet-chat',e=>chatEvent(e.payload));
+  const palette=value=>document.body.dataset.tema=value;
+  await event.listen('pet-palette',e=>palette(e.payload));
+  palette(await call('pet_palette'));
   apply(await call('pet_ready'));
   available();
   reduced.addEventListener('change',schedule);
