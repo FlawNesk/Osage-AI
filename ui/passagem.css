@@ -1,0 +1,183 @@
+/* Editorial monochrome. The two sheets belong to the window, not the chat feed. */
+body dialog:is(.om-welcome,.om-map,.preferencias) {
+  --milk:#eeefee;--pewter:#bfc2c5;--line:#ffffff1b;
+  font:14px/1.48 "Segoe UI Variable","Segoe UI","Yu Gothic UI",sans-serif;
+  color:var(--milk);text-align:left;letter-spacing:normal;color-scheme:dark;
+  max-width:none;max-height:none;padding:0;box-sizing:border-box;text-transform:none
+}
+:is(.om-welcome,.om-map,.preferencias) * {box-sizing:border-box}
+body dialog:is(.om-welcome,.om-map,.preferencias) [hidden]{display:none!important}
+body dialog:is(.om-welcome,.om-map,.preferencias) button {letter-spacing:normal;text-transform:none;cursor:pointer;height:auto;width:auto;box-shadow:none;font:inherit}
+body dialog:is(.om-welcome,.om-map,.preferencias) button:disabled{opacity:.43;cursor:default}
+body dialog:is(.om-welcome,.om-map,.preferencias) :focus-visible {outline:2px solid #96bfe6;outline-offset:2px}
+body dialog.om-welcome {margin:auto;width:min(795px,94vw);max-height:94vh;border:1px solid #ffffff2e;border-radius:21px;background:#1a1c20;box-shadow:0 25px 85px #0009;overflow:auto}
+.om-welcome::backdrop {background:#0b0b10ac;backdrop-filter:blur(12px)}
+.om-spread{display:grid;grid-template-columns:40% 1fr;min-height:min(528px,90vh)}
+.om-poster{position:relative;overflow:hidden;background:linear-gradient(155deg,#cdcdcc,#aaaeb1);isolation:isolate;color:#222326}
+.om-poster svg,.om-poster .om-rain{position:absolute;inset:0;width:100%;height:100%}
+.om-poster .om-rain{background:repeating-linear-gradient(104deg,transparent 0 16px,#ffffff70 16.4px 17px, transparent 17.1px 34px);mask-image:repeating-linear-gradient(0deg,transparent 0 7px,black 9px 29px,transparent 31px 59px);opacity:.45;height:80%}
+.om-poster img {position:absolute;left:15%;width:65%;height:53%;bottom:22%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 2px #1112)}
+.om-serial,.om-jp,.om-rail,.om-label,.om-face {font:600 11px/1.1 "Cascadia Mono",Consolas,monospace;letter-spacing:.15em}
+.om-serial,.om-jp {position:absolute;top:6.5%;left:10%;z-index:1}
+.om-jp{left:auto;right:8%;writing-mode:vertical-rl;letter-spacing:.25em;font-size:14px}
+.om-rail{position:absolute;bottom:7%;left:10%;right:10%;display:flex;align-items:center;gap:7px;color:#bcbec3}
+.om-rail b{color:white;margin-left:auto}
+.om-rail i{background:#f4f2f0;width:14px;height:14px;border-radius:50%}
+.om-rail i:first-child{background:#90b0ce}.om-rail i:last-of-type{background:#e39a9d}
+.om-form {display:flex;flex-direction:column;gap:18px;padding:27px clamp(22px,4.2vw,44px) 30px;margin:0;min-width:0}
+.om-top,.om-more,.om-face,.om-actions {display:flex;align-items:center;gap:12px;justify-content:space-between}
+.om-top .om-label{color:#b0bdca;margin-right:auto}
+body .om-welcome .om-top select {border:0;background:#292c30;min-height:30px;max-width:60%;font:13px "Segoe UI",sans-serif;padding:4px 9px;color:#e5e5e7;border-radius:8px}
+body .om-welcome :is(.om-more button,#om-quit),body .om-map #om-back {background:none;border:0;color:#c9cbce;font-size:13px;padding:6px 0}
+body .om-welcome #om-quit{font-size:20px;line-height:1;min-width:20px}
+body .om-welcome .om-more button:hover,body .om-map #om-back:hover,body .om-welcome #om-quit:hover{color:white;text-decoration:underline}
+body dialog.om-welcome h1 {font-size:clamp(26px,4vw,36px);letter-spacing:-.04em;line-height:1.1;font-weight:650;color:#f8f7f4;margin:8px 0 12px}
+.om-form p,.om-card p{font:14px/1.55 "Segoe UI","Yu Gothic UI",sans-serif;color:#c4c6cc;margin:0}
+#om-creds {border-top:1px solid var(--line);padding-top:16px}
+#om-key-link{color:#b1ceec;text-decoration:none;font-weight:600}
+#om-key-link:after{content:"  ↗"}
+#om-key-link:hover{text-decoration:underline}
+#om-creds label{display:block;font-weight:600;margin-top:15px}
+#om-creds p {font-size:13px;margin-top:3px}
+#om-save{display:block;font-size:12px;color:#abaeb4}
+#om-saved{border:1px solid #ffffff1c;background:#ffffff06;border-radius:12px;padding:18px}
+#om-saved:before{content:"✓";margin-right:9px;color:#b7d8bd}
+#om-secret{display:block;font:15px Consolas,monospace;color:#eee;width:100%;background:#111316;border:1px solid #505257;border-radius:9px;padding:11px 14px;margin:6px 0}
+.om-bottom{margin-top:auto}
+.om-more{margin-top:8px;flex-wrap:wrap;gap:4px}
+.om-form output,.om-card output{color:#ffb9b5;font-size:13px}
+.om-form output:not(:empty){display:block;margin:0 0 10px}
+body dialog .om-main {background:#efefee;color:#1a1b1e;font-weight:650;border:0;border-radius:10px;padding:11px 24px;transition:background .2s}
+body dialog .om-main:hover{background:#bdd6ed}
+body dialog #om-go{width:100%}
+.om-main:after{content:"  →";margin-left:6px}
+body dialog.om-map{position:fixed;inset:0;width:100vw;height:100vh;margin:0;background:transparent;box-shadow:none;border:0;overflow:hidden}
+.om-map::backdrop{background:transparent}
+.om-focus {position:absolute;border-radius:10px;box-shadow:0 0 0 2px #cbdff2,0 0 0 150vmax #06070bbd;pointer-events:none}
+.om-card {position:absolute;width:min(355px,92vw);height:fit-content;max-height:calc(100vh - 24px);overflow:auto;border:1px solid #505258;border-radius:17px;background:linear-gradient(145deg,#282b30,#191b1f 75%);padding:18px 23px 20px;box-shadow:0 14px 45px #0007}
+.om-track{height:3px;position:absolute;top:0;left:0;right:0;background:#ffffff10}
+.om-track i{height:100%;display:block;background:linear-gradient(90deg,#98bce1,#efb3b5);transition:width .3s}
+.om-face{font-size:10px;color:#c5c9cf;gap:8px}
+.om-face b{margin-left:auto;color:#dadfe4}
+.om-face img{width:34px;height:41px;object-fit:contain}
+body .om-card h2{margin:12px 0 7px;font:600 22px/1.25 "Segoe UI","Yu Gothic UI",sans-serif;color:#fff;letter-spacing:-.025em}
+.om-actions{margin-top:19px}
+body .om-map #om-next{padding:9px 17px;font-size:13px}
+#nv-espera {display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid #8884;padding:3px 5px 9px;margin:0 0 5px;color:var(--ink);font-size:13px}
+#nv-espera button {border:1px solid #8886;color:inherit;border-radius:8px;padding:4px 8px;background:#8882}
+@media(max-width:650px){
+ .om-spread{display:block}.om-poster{display:none}.om-form{padding:17px 22px;gap:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-efeitos=false]) .om-welcome[open],body:not([data-efeitos=false]) .preferencias[open]{animation:om-show .28s ease both}
+ body:not([data-efeitos=false]) .om-focus{transition:all .28s cubic-bezier(.22,.6,.2,1)}
+ body:not([data-efeitos=false]) .om-poster .om-rain{animation:om-rain 4s linear infinite}
+}
+@keyframes om-rain{to{mask-position:0 118px}}
+@keyframes om-show{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* Full settings surface */
+body dialog.preferencias[open]{display:grid;grid-template-columns:clamp(195px,24vw,252px) minmax(0,1fr);grid-template-rows:65px minmax(0,1fr) auto;width:100vw;height:100vh;inset:0;margin:0;position:fixed;background:#191a1d;color:#efefee;border:0;border-radius:0;overflow:hidden;box-shadow:none}
+body dialog.preferencias header {display:flex;grid-column:1/-1;grid-row:1;gap:14px;position:static;padding:0 24px;background:#16171a;border-bottom:1px solid var(--line);height:100%;width:100%;justify-content:flex-start}
+body dialog.preferencias header h2{font:600 18px "Segoe UI","Yu Gothic UI",sans-serif;color:#eee;letter-spacing:-.02em;margin:0}
+body .preferencias .fechar-prefs{border:1px solid var(--line);background:#ffffff08;font-size:21px;padding:1px 8px 4px;border-radius:10px;color:#eee;line-height:1.4}
+.p-brand{margin-left:auto;font-size:14px;font-weight:600}.p-brand span{font-weight:400;color:#abc0d5}
+body dialog.preferencias nav {display:flex;grid-row:2/4;grid-column:1;flex-direction:column;flex-wrap:nowrap;overflow:auto;align-items:stretch;justify-content:flex-start;padding:22px 14px;gap:5px;background:#141518;border-right:1px solid var(--line);border-bottom:0}
+body dialog.preferencias nav button {display:flex;align-items:center;justify-content:flex-start;gap:13px;padding:11px 14px;flex:0 0 auto;font:14px/1.3 "Segoe UI","Yu Gothic UI",sans-serif;color:#bfc1c7;text-align:left;background:none;border:none;border-radius:9px}
+body dialog.preferencias nav button:hover,body dialog.preferencias .fechar-prefs:hover{background:#ffffff0c}
+body dialog.preferencias nav button[aria-pressed=true]{color:#fafafa;background:#2d3036}
+body dialog.preferencias nav button[aria-pressed=true] svg{color:#bbd5f0}
+body dialog.preferencias nav svg{flex-shrink:0}
+.p-foot{margin-top:auto;display:flex;gap:12px;align-items:center;font-weight:600;padding:20px 12px 0}
+.p-foot img{width:41px;filter:grayscale(1)}
+body dialog.preferencias .p-foot small{display:block;margin:0;color:#a8abb3;font-size:11px}
+body dialog.preferencias .pref-pagina {grid-row:2;grid-column:2;overflow:auto;width:100%;padding:clamp(20px,4vh,52px) max(5%,(100% - 755px)/2) 50px;line-height:1.48;color:#eeeff1}
+body dialog.preferencias .p-heading {font:600 clamp(24px,3vw,33px)/1.15 "Segoe UI","Yu Gothic UI",sans-serif;color:#f3f3f3;letter-spacing:-.025em;margin:0 0 22px;padding:0}
+body dialog.preferencias .aviso:not(:empty){grid-column:2;padding:12px 6%;background:#272a30;color:#f4e7d6}
+body dialog.preferencias .campo{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;min-height:56px;color:#e1e2e5;border-bottom:1px solid var(--line);font-size:14px;margin:0;padding:10px 0}
+body dialog.preferencias :is(.pref-pagina input:not([type=checkbox],[type=range]),.pref-pagina select,.pref-pagina textarea) {border-radius:8px;border:1px solid #ffffff25;background:#23252a;color:#eff0f1;font:13px "Segoe UI",sans-serif;padding:8px 10px;max-width:100%}
+body dialog.preferencias .campo select {min-width:min(174px,100%);width:auto}
+body dialog.preferencias input[type=checkbox]{appearance:none;display:inline-block;width:36px;height:21px;border:1px solid #686970;border-radius:99px;background:#33353b;margin:0;cursor:pointer}
+body dialog.preferencias input[type=checkbox]::after{content:'';display:block;width:13px;height:13px;border-radius:50%;background:#ddd;margin:3px;transition:transform .18s}
+body dialog.preferencias input[type=checkbox]:checked{background:#bdd5ee;border-color:transparent}
+body dialog.preferencias input[type=checkbox]:checked::after{transform:translateX(15px);background:#24272d}
+body dialog.preferencias input:disabled {opacity:.5}
+body dialog.preferencias input[type=range] {accent-color:#bad3ed}
+body dialog.preferencias .pref-pagina button{border:1px solid #ffffff20;padding:9px 13px;color:#e7eaef;background:#292b31;font-size:13px;line-height:1.4;border-radius:9px;margin:7px 0}
+body dialog.preferencias .pref-pagina button:hover{background:#35383e}
+body dialog.preferencias :is(#nv-usar,#or-conectar,#submit-mail,#tour-mais,#usar-versao){background:#ebebec;color:#191b20;font-weight:600}
+body dialog.preferencias :is(#nv-usar,#or-conectar,#submit-mail,#tour-mais,#usar-versao):hover{background:#c3d8ee}
+body dialog.preferencias .pref-pagina small{color:#b5b9c1;font-size:13px;line-height:1.5}
+body dialog.preferencias details,body dialog.preferencias #tour{border-radius:15px;border:1px solid var(--line);background:#1f2125;margin:16px 0;padding:17px 20px;color:#eeeeee}
+body dialog.preferencias summary{font-size:16px;font-weight:600;color:#eee;cursor:pointer}
+body dialog.preferencias details label{display:block;color:#cccfd4;margin:14px 0 6px;font-size:13px}
+body dialog.preferencias details :is(select,input){width:100%;display:block;margin:6px 0 10px}
+body dialog.preferencias details small{display:block}
+body dialog.preferencias .paleta{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin:14px 0 15px}
+body dialog.preferencias .paleta button {margin:0;width:100%;font-size:12px;padding:6px 6px 9px;justify-content:flex-start;gap:9px;line-height:1.1;color:#d2d5da}
+body dialog.preferencias .paleta button:before{width:100%;height:53px}
+body dialog.preferencias .paleta button[aria-pressed=true]{border-color:#afd0f1;background:#333944;color:white}
+@media(max-width:680px){
+ body dialog.preferencias[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:53px auto minmax(0,1fr) auto}
+ body dialog.preferencias header{padding:0 14px}
+ body dialog.preferencias nav{grid-row:2;flex-direction:row;padding:7px 10px;border-bottom:1px solid var(--line)}
+ body dialog.preferencias nav button{padding:9px;gap:8px}
+ body dialog.preferencias .pref-pagina{grid-row:3;grid-column:1;padding:18px}
+ body dialog.preferencias .aviso:not(:empty){grid-row:4;grid-column:1}
+ .p-foot{display:none}
+}
+body dialog.preferencias .paleta{grid-template-columns:repeat(10,minmax(0,1fr))}
+body dialog.preferencias .paleta button{grid-column:span 2}
+body dialog.preferencias .paleta button:nth-child(-n+2){grid-column:span 5}
+body dialog.preferencias .paleta button:nth-child(-n+2)::before{height:76px}
+body dialog.preferencias .campo input[type=checkbox]{padding:0}
+body dialog.preferencias .campo input[type=checkbox]::before{content:none}
+body dialog.om-map::backdrop{background:transparent;backdrop-filter:none}
+body dialog.om-map .om-focus{box-shadow:0 0 0 2px #cbdff2,0 0 0 150vmax #06070b96}
+body dialog.om-welcome .om-poster img{width:75%;max-width:none;left:9%;height:58%;bottom:22%;transform:translateY(2%);object-fit:contain}
+body dialog.om-welcome .om-top select:focus{outline:none}
+body dialog.om-welcome .om-top select:focus-visible{outline:1px solid #adc6de}
+body dialog.preferencias .p-foot img,body dialog.om-map .om-face img{object-fit:contain}
+@media(max-width:549px){body dialog.preferencias .paleta{grid-template-columns:repeat(6,minmax(0,1fr))}body dialog.preferencias .paleta button:nth-child(-n+2){grid-column:span 3}body dialog.preferencias .paleta button:nth-last-child(-n+2){grid-column:span 3}}
+@media(max-height:569px){.om-spread{min-height:0}.om-form{padding:14px 22px 16px;gap:10px}.om-form p{font-size:13px}.om-copy h1{margin:4px 0 6px!important}.om-form #om-creds{padding-top:8px}}
+
+body dialog.om-map[open] {background:transparent!important}
+body dialog.om-welcome[open] {background:#1a1c20!important}
+body dialog.preferencias[open] {background:#191a1d!important;backdrop-filter:none}
+body dialog.preferencias .campo input[type=checkbox]::before{display:none}
+body dialog.om-welcome .om-poster img{bottom:18.5%}
+body dialog.om-welcome .om-copy h1{font-family:Georgia,"Yu Mincho",serif;font-style:italic}
+.om-focus {background:#ffffff0b}
+
+body.em-visita .pet,body.em-visita .maestrina {visibility:hidden}
+body.em-visita dialog:not(.om-map)::backdrop {background:#0b0b0d88}
+.om-map .om-pilot {position:absolute;left:0;top:0;width:62px;height:77px;z-index:3;pointer-events:none}
+.om-pilot .om-walk {display:block;width:100%;height:100%;position:relative;transform-origin:50% 94%}
+.om-pilot img {width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #b8dfffbb)}
+.om-pilot .batuta {left:68%;top:78%;width:45%;rotate:8deg;filter:drop-shadow(0 0 3px #ffe2a5)}
+.om-pilot.direita .om-walk{scale:-1 1}
+.om-pilot.andando .om-walk{animation:passos .26s linear infinite}
+.om-pilot.andando .batuta{animation:acenando .25s ease-in-out infinite alternate}
+@keyframes passos{0%,100%{transform:rotate(-8deg)}25%{transform:translateY(-4px)}50%{transform:rotate(8deg)}75%{transform:translateY(-4px)}}
+@keyframes acenando{to{rotate:37deg}}
+body .om-map #om-demo{padding:6px;color:#bccde3;font-size:12px;border:0;background:transparent}
+body .om-map #om-demo:hover{text-decoration:underline}
+body .om-map .om-actions{gap:5px;flex-wrap:wrap}
+body .om-map .om-card{z-index:4}
+@media(max-width:640px),(max-height:560px){.om-map .om-pilot{width:44px;height:55px}.om-map .om-card{padding:13px 15px}.om-card p{font-size:13px}.om-map .om-actions{margin-top:12px}body .om-map #om-next{padding:8px 12px}}
+
+#mail-channel input {min-width:0} #mail-channel summary{cursor:pointer} #destination {overflow-wrap:anywhere} #mail-off {margin-left:6px}
+
+body .om-map #om-skip{color:#cad2de;background:transparent;border:0;padding:5px 3px;font-size:12px;text-decoration:underline;text-underline-offset:3px;margin-right:auto}
+.om-map .om-actions{flex-wrap:wrap;gap:7px}
+.om-form #om-saved:not([hidden]){color:#cdeddd;border:1px solid #83c1b552;background:#6b99851c;padding:14px;border-radius:12px}
+.om-form #om-save{line-height:1.4}
+.om-welcome .om-form{gap:13px}
+.om-form #om-error:not(:empty){overflow-wrap:anywhere}
+
+
+body dialog.preferencias #discord-card{margin:4px 0 16px;padding:2px 16px 14px;background:linear-gradient(112deg,#8299c417,transparent);border:1px solid #ffffff21;border-radius:14px}
+body dialog.preferencias #discord-card label{min-height:46px;border-bottom:none;font-weight:600}
+#discord-card small{display:block}
+#discord-status:not(:empty){display:block;font-size:12px;color:#c4d2ec;margin-top:8px}
+#discord-status:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e6bd7b;margin-right:7px}
+#discord-status[data-state=connected]::before{background:#81cdb5}

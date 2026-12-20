@@ -1,0 +1,45 @@
+body {--lateral:clamp(204px,21vw,272px);--topo:54px}
+#alternar-sessoes {border:1px solid #3b4855;border-radius:8px;color:#c3d5e4;background:#19222a;padding:5px 10px;font:500 12px/1.4 "Segoe UI",sans-serif}
+#alternar-sessoes[aria-expanded=true] {background:#2b3743;border-color:#536676}
+#sessoes {position:fixed;left:0;top:var(--topo);bottom:0;z-index:5;width:var(--lateral);padding:16px 12px;
+  display:flex;flex-direction:column;gap:8px;background:linear-gradient(165deg,#151d25f7,#0e141af7);
+  border-right:1px solid #34414d;box-shadow:4px 0 32px #03090d14;animation:lift .2s ease}
+#sessoes button {border:1px solid transparent;background:transparent;text-align:left;font:13px/1.35 "Segoe UI",sans-serif;
+  color:#c3ced9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px;padding:8px 10px}
+#sessoes button:hover {background:#25313d;color:#eaf0f6}
+#sessoes #nova-sessao {background:#293744;border-color:#405363;color:#e1edf6;font-weight:600;padding:10px}
+#sessoes #nova-sessao:hover {background:#364959}
+#sessoes #novo-ambiente {border-color:#313d48;color:#bbcedd}
+#lista-sessoes {overflow:auto;scrollbar-width:thin;min-height:0;margin-top:6px;scrollbar-color:#455361 transparent}
+#lista-sessoes section {padding:9px 0;border-top:1px solid #2a3540}
+.grupo-titulo {display:flex;align-items:center;gap:6px}
+#sessoes .abrir-grupo {flex:1;min-width:0;color:#aabbcc;font-size:12px;font-weight:600;padding:7px}
+.abrir-grupo::before {content:"▸";margin-right:7px;font-size:12px}
+.abrir-grupo[aria-expanded=true]::before {content:"▾"}
+#sessoes .adicionar-sessao {padding:3px 6px;font-size:15px;flex:none}
+.linha-sessao {display:flex;align-items:center;gap:3px}
+#sessoes .sessao-item {flex:1;min-width:0;padding-left:16px;margin:2px 0}
+#sessoes .excluir-sessao {display:grid;place-items:center;flex:none;width:30px;height:32px;padding:0;color:#8b9bab;
+  transition:background .15s,color .15s}
+#sessoes .excluir-sessao:is(:hover,:focus-visible) {color:#ffc3bc;background:#542f36}
+#texto-exclusao {margin:12px 0 21px;color:#bfcedc;line-height:1.55}
+#nome-exclusao {color:#f0f5fa}
+#erro-exclusao:not(:empty) {margin-bottom:16px;color:#ffc3bc}
+#apagar-sessao {background:#723b42;color:#ffeded;border-color:#9a5358}
+#apagar-sessao:hover:enabled {background:#8a444b;border-color:#c67679}
+#sessoes .sessao-item[aria-current] {color:#f1f6fc;background:#273642;border-color:#405366;box-shadow:inset 2px 0 #a4bed3}
+@media(min-width:900px) {
+  body.com-sessoes {padding-left:var(--lateral)}
+  body.com-sessoes>header {margin-left:calc(-1 * var(--lateral))}
+}
+@media(max-width:899px){
+  #sessoes {width:min(280px,78vw);box-shadow:10px 0 32px #0007}
+  body>header {flex-wrap:wrap;padding:8px 12px;gap:7px}
+  body>header #status {max-width:32vw}
+}
+@media(max-width:560px){
+  body>header .wordmark {display:none}
+  #alternar-sessoes {padding-inline:7px}
+}
+#anexos button img {width:34px;height:32px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:7px}
+#aviso-anexos:not(:empty){color:#e7c7ad;font-size:12px;margin:2px 4px 7px;overflow-wrap:anywhere}

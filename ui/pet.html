@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Osage</title>
+  <link rel="stylesheet" href="pet.css">
+  <script type="module" src="pet.js"></script>
+</head>
+<body>
+  <div id="grip" hidden>Osage</div>
+  <button id="plush" aria-label="Osage" aria-haspopup="dialog">
+    <span id="body"><img src="osage.png" draggable="false" alt=""></span>
+    <span id="thinking" hidden>•••</span>
+    <span id="sleep" hidden>zᶻ</span>
+  </button>
+  <aside id="card" hidden>
+    <section id="bubble" hidden>
+      <button id="speech" aria-live="polite"></button>
+      <button class="close" data-label="close">×</button>
+    </section>
+    <section id="chat" role="dialog" aria-label="Osage" hidden>
+      <header><strong>Osage</strong><button id="pause"></button><button id="exit" data-t="exit"></button><button class="close" data-label="close">×</button></header>
+      <small data-t="session"></small>
+      <div id="history" tabindex="0" role="log"><p id="question" hidden></p><p id="answer"></p></div>
+      <div id="actions"><button data-t="jump" id="fly"></button><button data-t="draw" id="draw"></button><button data-t="spin" id="spin"></button></div>
+      <form id="compose"><textarea maxlength="1800" rows="2" id="message" autocomplete="off" spellcheck="false"></textarea><button id="send" data-label="send">↑</button></form>
+    </section>
+    <section id="paper" hidden>
+      <header><strong id="caption"></strong><button id="replay" data-label="again">↻</button><button id="next" data-label="next">→</button><button class="close" data-label="close">×</button></header>
+      <svg viewBox="0 0 200 138" id="drawing" aria-labelledby="caption" role="img"></svg>
+      <footer>Osage ♡</footer>
+    </section>
+  </aside>
+</body>
+</html>

@@ -1,0 +1,94 @@
+/* O palco usa a largura da conversa. As animações nunca movem os controles. */
+body #orquestra,body.chat-osage>header #orquestra {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:6px 10px;height:32px;flex:none;width:auto;font:500 13px "Segoe UI",sans-serif;
+  border-radius:10px;border:1px solid transparent;cursor:pointer;color:#c2d4e2;background:transparent;
+}
+#orquestra svg {flex:none;color:var(--acento)}
+#orquestra rect {transform-origin:center;transform-box:fill-box}
+#orquestra b {font-weight:500;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#orquestra b:empty {display:none}
+body #orquestra:hover,body.chat-osage>header #orquestra:hover {background:#bbddf015}
+body #orquestra[aria-pressed=true],body.chat-osage>header #orquestra[aria-pressed=true] {
+  color:var(--acento);background:linear-gradient(105deg,#273947,#21313f);
+  border-color:color-mix(in srgb,var(--acento) 30%,transparent);
+}
+#orquestra[aria-pressed=true] span {display:none}
+#orquestra:disabled {opacity:.5}
+#erro-musica {position:fixed;right:15px;top:65px;max-width:min(388px,90vw);font:13px/1.5 "Segoe UI",sans-serif;
+  color:#ffe1d3;border:1px solid #895c4b;border-radius:14px;background:#281f22;padding:13px 15px;z-index:18;box-shadow:0 10px 26px #0005}
+#erro-musica:not([hidden]) {display:flex;gap:14px;align-items:center}
+#erro-musica button {background:transparent;border:none;font-size:19px;color:inherit;cursor:pointer}
+.controle-musica {padding:0 12px 12px;border-radius:12px;background:linear-gradient(120deg,#9ac0de15,#94b2d307);margin-bottom:6px}
+.controle-musica small {padding-top:7px;line-height:1.45}
+body[data-orquestra=ativa] :is(.compose .pet,#miniaturas,.stage #sprite) {visibility:hidden!important;pointer-events:none}
+body[data-orquestra=ativa] .compose .pet {display:none!important}
+body[data-orquestra=ativa] .compose,
+body[data-orquestra=ativa] #iniciar-agora,
+body[data-orquestra=ativa] .entrada .campo {position:relative}
+body[data-orquestra=ativa] .compose::before,
+body[data-orquestra=ativa] #iniciar-agora::before,
+body[data-orquestra=ativa] .entrada .campo::before {
+  content:"";position:absolute;inset:-1px;pointer-events:none;border-radius:inherit;
+  opacity:var(--pulso-musical,.12);box-shadow:0 -6px 25px -10px var(--acento),inset 0 1px var(--acento);
+}
+.luz-musical {position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity;
+  background:radial-gradient(ellipse 33% 52% at 85% 63%,#ffc78780,transparent),
+    radial-gradient(ellipse 39% 47% at 18% 45%,var(--acento),transparent),
+    radial-gradient(ellipse 50% 30% at 53% 92%,var(--horizonte),transparent)}
+#palco-musical {
+  height:clamp(70px,12.5vh,116px);position:relative;container-type:size;
+  isolation:isolate;pointer-events:none;user-select:none;flex:none;z-index:2;
+}
+#palco-musical canvas {width:100%;height:100%;inset:0;position:absolute;
+  --mascara-palco:linear-gradient(90deg,transparent,#000 6%,#000 39%,#0003 50%,#000 61%,#000 94%,transparent);
+  -webkit-mask-image:var(--mascara-palco);mask-image:var(--mascara-palco)}
+#palco-musical .maestrina,#palco-musical .musicista {
+  position:absolute;left:50%;translate:-50% 0;transform-origin:50% 93%;will-change:transform;
+  width:var(--tam);height:var(--tam);bottom:calc(-.092 * var(--tam));
+}
+#palco-musical img {width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block}
+.maestrina {--tam:min(92cqh,17cqw);z-index:2;filter:drop-shadow(0 4px 4px #0009)}
+body[data-aura=true] .maestrina img {
+  filter:drop-shadow(0 0 1px var(--acento)) drop-shadow(0 0 7px color-mix(in srgb,var(--acento) 55%,transparent))}
+.batuta {position:absolute;left:62%;top:72%;width:48%;height:2px;display:block;transform-origin:left center;
+  border-radius:3px;transform:rotate(-43deg);background:linear-gradient(90deg,#cc9873 16%,#fff6e5 18%,#fff9eb 75%,#f9e6b3);
+  box-shadow:0 1px 3px #000a}
+.batuta::before {content:"";position:absolute;inset:-1px 82% -1px -3px;background:#bf9069;border-radius:3px}
+.batuta::after {content:"";width:5px;height:5px;position:absolute;right:-2px;top:-1.5px;background:#fff4cf;
+  border-radius:50%;box-shadow:0 0 5px #ffe7af,0 0 10px #ffb56c}
+.musicista {--tam:min(55cqh,10.8cqw);filter:drop-shadow(0 2px 3px #030912cc)}
+.musicista.naipe-1 {--tam:min(50cqh,10.5cqw)}
+.musicista.naipe-2 {--tam:min(46cqh,10cqw)}
+.musicista.naipe-3 {--tam:min(42cqh,9.5cqw)}
+body[data-turma=festa] .musicista {--tam:min(49cqh,8.8cqw)}
+body[data-turma=festa] .musicista:is(.naipe-2,.naipe-3) {--tam:min(44cqh,8.1cqw)}
+body[data-pelucia=oculta] #palco-musical {height:45px}
+.diagnostico-osage #palco-musical {width:min(940px,92vw);margin:0 auto}
+.diagnostico-osage:has(.entrada.oculta) #palco-musical {display:none}
+.entrada-osage #palco-musical {position:absolute;inset:10% 4% 31%;height:auto}
+.entrada-osage #palco-musical .maestrina {--tam:min(93cqh,66cqw);bottom:7%}
+.entrada-osage #palco-musical .musicista {--tam:min(23cqh,15cqw)}
+.entrada-osage #palco-musical canvas {top:49%;height:51%}
+.entrada-osage #palco-musical .batuta {height:3px}
+.entrada-osage[data-turma=festa] #palco-musical .musicista {--tam:min(21cqh,11cqw)}
+.entrada-osage[data-orquestra=ativa] .atmosfera #guarda-chuva {opacity:.32}
+@media(max-width:970px){
+  .chat-osage #orquestra span {display:none}
+  .chat-osage #orquestra b {font-size:11px}
+  .diagnostico-osage #orquestra span {display:none}
+}
+@media(max-width:810px){
+  .chat-osage>header #voltar-launcher .ico-texto,.chat-osage>header #alternar-sessoes .ico-texto {display:none}
+}
+@media(max-width:620px){
+  body.chat-osage>header #orquestra {padding-inline:6px}
+   .chat-osage #orquestra b {font-size:11px}
+  .entrada-osage #palco-musical {inset:2% 3% 6% 55%}
+  .entrada-osage #palco-musical .maestrina {--tam:min(90cqh,65cqw)}
+}
+@media(max-height:620px){
+  .chat-osage #palco-musical,.diagnostico-osage #palco-musical {height:52px}
+  .chat-osage[data-orquestra=ativa] #empty .paper {height:20vh}
+}
+@media(prefers-reduced-motion:reduce){.luz-musical {display:none}}

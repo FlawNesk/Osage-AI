@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;margin:0;background:transparent;user-select:none;-webkit-user-select:none}
+body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#eff7fc}
+[hidden]{display:none!important}
+button,textarea{font:inherit;color:inherit;border:none;border-radius:10px;background:transparent;padding:0}
+button{cursor:pointer}
+button:focus-visible{outline:2px solid #7faade;outline-offset:-2px}
+button:disabled{opacity:.55;cursor:default}
+#grip{height:24px;text-align:center;background:#152637;color:#bdd6eb;cursor:move;font-size:12px;line-height:24px;letter-spacing:.15em}
+body.stage{background:linear-gradient(150deg,#1d3448f7,#111e2bfa);border-radius:12px}
+#plush,#card{position:absolute;left:0;top:0}
+#plush{cursor:grab;touch-action:none;display:grid;place-items:center;overflow:hidden}
+#plush:active{cursor:grabbing}
+#body{display:block;width:90%;height:90%;transform-origin:center 80%;transform:rotate(var(--tilt,0deg));pointer-events:none}
+#body img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #0d24314d)}
+#thinking,#sleep{position:absolute;right:4%;top:8%;pointer-events:none;background:#e8f4fb;color:#24435e;font-weight:700;border-radius:12px;padding:0 7px;letter-spacing:1px;font-size:13px}
+#plush:before{content:"";position:absolute;inset:90% 20% 0;background:radial-gradient(ellipse closest-side,#07192f48,transparent);opacity:var(--shadow,1)}
+#card{padding:6px 7px 10px;isolation:isolate}
+#card:before{content:"";position:absolute;z-index:-1;bottom:5px;left:var(--tail);width:13px;height:13px;background:var(--surface);transform:translateX(-50%) rotate(45deg)}
+#card.below{padding-block:10px 6px}
+#card.below:before{top:5px;bottom:auto}
+#card section{height:100%;background:var(--surface);border-radius:17px;box-shadow:0 2px 6px #07162748;border:1px solid #9cc8ed50}
+#bubble{display:flex;align-items:flex-start;color:#18304a}
+#speech{flex:1;text-align:start;padding:12px 0 12px 15px;white-space:pre-wrap;word-break:break-word;overflow:hidden;height:100%;font-weight:500}
+#card button:not(#speech,#send){padding:4px 7px;font-size:12px;min-height:28px}
+#card button:not(#speech,#send):hover{background:#81aac740}
+#card button.close,#card #replay,#card #next{font-size:18px;line-height:1;min-width:28px}
+#bubble .close{margin:4px 4px 0 0}
+#chat{display:flex;flex-direction:column;padding:10px 12px;gap:6px;box-shadow:inset 0 0 40px #6d94c515}
+header,#actions,form{display:flex;align-items:center;gap:3px}
+header strong{flex:1;white-space:nowrap}
+#chat header button{color:#c6dfef}
+#chat small{font-size:11px;color:#aec9df}
+#history{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#5d7a92 transparent;user-select:text;-webkit-user-select:text}
+p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
+#question{margin-left:auto;max-width:90%;width:fit-content;background:#334d66;border-radius:11px 11px 3px 11px;padding:5px 10px}
+#answer{padding:4px}
+#actions{gap:5px}
+#actions button{background:#2a4055;color:#d9eafa;flex:1}
+form{border:1px solid #506e88;border-radius:12px;background:#0e1b29;padding:6px 7px 6px 10px}
+form:focus-within{border-color:#b4d8f4}
+textarea{min-width:0;flex:1;resize:none;outline:none;user-select:text;-webkit-user-select:text}
+textarea::placeholder{color:#a3bbce}
+#send{background:#c3e0f5;color:#142638;width:32px;height:32px;font-size:19px}
+#paper{color:#233951;position:relative;padding:9px 12px;background-image:radial-gradient(#7291a830 .9px,transparent 1px)!important;background-size:12px 12px!important}
+#drawing{width:100%;height:calc(100% - 40px);stroke:#203e59;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#drawing path:nth-last-of-type(-n+2){stroke:#c07445}
+#drawing circle{fill:#d48657;stroke:none}
+#paper footer{text-align:right;font:italic 14px Georgia,serif;position:absolute;right:14px;bottom:9px;transform:rotate(-4deg)}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.paused) #body img{animation:breathe 3.6s ease-in-out infinite;transform-origin:50% 100%}
+  #thinking{animation:nod .8s ease-in-out infinite alternate}
+  #card section{animation:pop .16s ease-out}
+}
+@keyframes breathe{50%{transform:scale(.985,1.025)}}
+@keyframes nod{to{transform:translateY(-3px)}}
+@keyframes pop{from{opacity:.5;transform:translateY(3px) scale(.98)}}

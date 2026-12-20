@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Osage AI</title>
+<link rel="stylesheet" href="osage.css">
+<style>
+body { height:100vh; display:flex; flex-direction:column; }
+.titlebar { flex:none; height:43px; display:flex; align-items:center; padding-left:20px; border-bottom:1px solid #262c32; background:#101317; user-select:none; }
+.titlebar .wordmark { margin-right:auto; }
+.titlebar button { width:44px; height:100%; border:0; color:var(--muted); background:transparent; }
+.titlebar button:hover { background:#28313a; } .titlebar .x:hover { background:#793e46; color:white; }
+main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(245px,.85fr) minmax(320px,1fr); overflow:auto; }
+.portrait { position:relative; isolation:isolate; min-height:380px; overflow:hidden; border-right:1px solid #2b3138;
+  background:radial-gradient(ellipse at 52% 45%,#334352 0,#1a252e 42%,#10161c 73%); }
+.portrait .dust { opacity:.65; }
+.stage { position:absolute; inset:8% 4% 23%; display:grid; place-items:center; }
+.stage::before,.stage::after { content:""; position:absolute; width:78%; aspect-ratio:1; border:1px solid #afc9db29; border-radius:50%; }
+.stage::after { width:93%; border-style:dashed; opacity:.46; }
+.stage img { position:relative; z-index:1; width:80%; height:100%; object-fit:contain; min-height:0;
+  filter:drop-shadow(0 18px 14px #0006); animation:float 6s ease-in-out infinite; }
+@keyframes float { 50% { transform:translateY(-5px) rotate(-1deg); } }
+.caption { position:absolute; left:9%; right:6%; bottom:8%; }
+h1 { margin:0; font:italic 46px/1.1 Georgia,serif; letter-spacing:-2px; }
+.caption p { min-height:1.5em; margin:10px 0 0; font-size:14px; color:#bdc8d2; }
+.settings { padding:clamp(18px,3.5vw,40px); display:flex; justify-content:center; flex-direction:column; gap:16px; margin-block:auto; }
+h2 { margin:0; font-size:22px; font-weight:550; letter-spacing:-.035em; }
+h3 { margin:0 0 7px; font-size:13px; font-weight:600; color:#cad4de; }
+.seg { position:relative; display:grid; grid-template-columns:1fr 1fr; padding:3px; border:1px solid var(--line); border-radius:10px; background:#11151a; }
+.marca { position:absolute; top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border:1px solid #475361; background:#2a343e; border-radius:7px; transition:transform .23s ease; }
+.seg[data-lado="1"] .marca { transform:translateX(100%); }
+.seg button { z-index:1; font-size:13px; padding:6px; color:var(--muted); background:none; border:0; }
+.seg button.on { color:var(--ink); }
+.dica,.s { font-size:12px; line-height:1.4; color:var(--muted); }
+.dica { margin-top:5px; }
+.linha { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-top:1px solid #262c33; }
+.t { font-size:14px; } .linha.off { opacity:.55; }
+.tg { flex:none; position:relative; width:34px; height:20px; border-radius:20px; border:1px solid #4c5560; background:#252b32; transition:background .2s; }
+.tg::after { content:""; position:absolute; width:12px; height:12px; left:3px; top:3px; border-radius:50%; background:#afb9c4; transition:transform .2s; }
+.tg[aria-checked="true"] { background:#93aabd; }
+.tg[aria-checked="true"]::after { transform:translateX(14px); background:#17222c; }
+.actions { display:flex; flex-direction:column; align-items:stretch; gap:5px; }
+.iniciar { display:flex; justify-content:space-between; align-items:center; padding:11px 16px; border:1px solid #d8e2ea; border-radius:10px; font-size:14px; font-weight:600; color:#172029; background:linear-gradient(135deg,#d4e0e9,#a9becf); transition:filter .2s; }
+.iniciar:hover { filter:brightness(1.08); }
+@media(max-width:620px) {
+  main { display:block; } .portrait { min-height:145px; border:0; border-bottom:1px solid var(--line); }
+  .stage { inset:0 0 0 auto; width:38%; } .caption { bottom:22%; max-width:60%; left:6%; }
+  h1 { font-size:36px; } .settings { padding:18px 6%; gap:12px; }
+}
+.modelo-linha {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.modelo-linha select {min-width:0;max-width:76%;font:inherit;font-size:13px;background:#202a34;color:var(--ink);border:1px solid #495561;border-radius:8px;padding:5px}
+#aviso-nuvem {font-size:14px;color:var(--ice);margin:0}
+.settings.nuvem section {display:none}
+
+
+.settings[hidden],.boas-vindas[hidden] {display:none}
+.boas-vindas {align-self:center;padding:clamp(22px,4vw,42px);display:grid;gap:18px;}
+.nuvem-atalho {display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #52687888;border-radius:10px;padding:12px 16px;background:#27384577;font-size:14px;color:#e3edf4}
+.nuvem-atalho span {color:#adc5d7;font-size:12px}
+.nuvem-atalho:hover {background:#324655aa}
+#sessao-resumo {overflow-wrap:anywhere}
+.boas-vindas h2 {font:500 clamp(28px,4vw,42px)/1.12 Georgia,serif;letter-spacing:-.04em}
+.boas-vindas p {margin:0;color:var(--muted);font-size:14px}
+.link-inicio {background:transparent;border:none;color:#bccddb;padding:8px 0;width:fit-content;text-align:left}
+.link-inicio:hover {color:white;text-decoration:underline}
+.boas-vindas,.settings {animation:entrada .28s ease-out}
+@keyframes entrada {from {opacity:.2;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.boas-vindas,.settings {animation:none}}
+</style><link rel="stylesheet" href="preferencias.css"><link rel="stylesheet" href="atmosfera.css"><link rel="stylesheet" href="estacao.css"><link rel="stylesheet" href="modelos.css"><link rel="stylesheet" href="orquestra.css"><link rel="stylesheet" href="album.css"><link rel="stylesheet" href="passagem.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="palette.css"><script src="bridge.js"></script></head><body><div class="atmosfera" aria-hidden="true"><i class="estrelas"></i><i class="garoa"></i><i class="lua"></i></div>
+<header class="titlebar osage-drag-region"><div class="wordmark"><span class="mark" aria-hidden="true"></span><span>Osage <i>AI</i></span></div>
+<select class="switch-language" aria-label="Language" title="Language"><option value="en">English</option><option value="es">Español</option><option value="ja">日本語</option><option value="pt-BR">Português (Brasil)</option></select>
+<button id="guia-inicio" aria-label="Guia rápido" title="Guia rápido" disabled>?</button>
+<button id="preferencias" disabled aria-haspopup="dialog" aria-label="Abrir preferências" title="Preferências">⚙</button>
+<button aria-label="Minimizar" data-window="minimizar">−</button><button class="x" aria-label="Fechar" data-window="fechar">×</button></header>
+<main><section class="portrait"><div class="dust"></div><div class="duet" aria-hidden="true">
+  <svg viewBox="0 0 400 400" fill="none">
+    <path d="M96 57C170 6 336 22 365 162M304 343C230 394 64 378 35 238" stroke="#222" stroke-width="1.3"/>
+    <path d="M250 38Q340 61 362 151" stroke="#cb686e" stroke-width="6"/>
+    <path d="M150 362Q60 339 38 249" stroke="#527cac" stroke-width="6"/>
+    <path d="M218 47Q288 43 330 105M182 353Q112 357 70 295" stroke="#222" stroke-dasharray="1 6" stroke-width="4"/>
+    <g stroke="#242325" stroke-width="2"><path d="M350 33h22m-11-11v22M28 367h22m-11-11v22"/></g>
+    <g fill="#242325">
+      <path d="M267 78v30a9 7 0 1 1-4-6V72l30 7v35a9 7 0 1 1-4-6V84z"/>
+      <path d="M267 78v30a9 7 0 1 1-4-6V72l30 7v35a9 7 0 1 1-4-6V84z" transform="rotate(180 200 200)"/>
+    </g>
+  </svg>
+  <img id="duet-back" alt="" hidden>
+  <div class="album-type"><b>ANTI</b><b>CYCLONE</b></div>
+</div>
+<div class="stage"><img id="sprite" alt="Pelúcia da Osage" hidden></div>
+<div class="caption"><div class="nome-jp" lang="ja">おさげちゃん</div><h1>Osage<span>-chan</span></h1><p id="fala"></p></div></section>
+<section class="boas-vindas" id="inicio" aria-labelledby="titulo-inicio">
+<div class="saudacao"><span class="mark" aria-hidden="true"></span></div>
+<div class="station-id" lang="en"><span>OSAGE AI</span><i></i><b>01 / 07</b></div>
+<h2 id="titulo-inicio">Vamos<br><em>conversar?</em></h2>
+<p id="sessao-resumo"></p>
+<button class="iniciar" id="iniciar-agora" disabled>Iniciar conversa <span aria-hidden="true">↗</span></button>
+<button id="abrir-router" class="nuvem-atalho" disabled>Modelos <span>NVIDIA · OpenRouter ↗</span></button>
+<div class="welcome-links"><button class="link-inicio" id="configurar" disabled>Configurar sessão</button><button id="preview" class="link-inicio" disabled>Testar sem chave</button></div>
+</section>
+<div class="settings" id="sessao" hidden><button class="link-inicio" id="inicio-voltar">← Início</button><div class="modelo-linha"><h2>Sessão</h2><select id="provedor" aria-label="Modelo da sessão">
+<optgroup id="lista-nvidia" label="NVIDIA"><option value="super">Nemotron 3.5 Super · NVIDIA</option><option value="ultra">Nemotron 3 Ultra · NVIDIA</option></optgroup><optgroup id="lista-router" label="OpenRouter · gratuitos"><option value="or-super">Nemotron 3.5 Super · OpenRouter Free</option><option value="or-ultra">Nemotron 3 Ultra · OpenRouter Free</option><option value="or-free">Qualquer modelo gratuito</option><option value="catalogo">Carregar catálogo free…</option></optgroup></select></div>
+<small id="catalogo-status" role="status" hidden></small><p id="aviso-nuvem" hidden>Modo texto. Suas mensagens e o histórico desta sessão serão enviados à NVIDIA. Cadastre a chave na engrenagem, em Conexões.</p>
+
+<div class="actions"><button class="iniciar" id="btn"><span id="btn-txt">Iniciar conversa</span><span aria-hidden="true">↗</span></button>
+</div></div></main>
+<script src="words.js"></script><script src="locale.js"></script><script src="extras.js"></script><script src="preferencias.js"></script><script src="passagem.js"></script>
+<script src="modelos.js"></script>
+<script src="guarda-chuva.js"></script>
+<script src="estacao.js"></script>
+<script src="interacoes.js"></script>
+<script src="ritmo.js"></script>
+<script src="orquestra.js"></script>
+<script src="launcher.js"></script><script src="studio.js"></script><script src="palette.js"></script></body></html>

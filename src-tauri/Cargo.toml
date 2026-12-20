@@ -1,0 +1,43 @@
+[package]
+name = "osage-ai"
+version = "0.2.0"
+edition = "2021"
+default-run = "osage-ai"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+base64 = "0.22"
+rfd = "0.15"
+open = "5"
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread", "process", "io-util"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+uuid = { version = "1", features = ["v4"] }
+url = "2"
+futures-util = "0.3"
+keyring = { version = "3", features = ["windows-native", "sync-secret-service", "crypto-rust"] }
+discord-rich-presence = "1"
+image = {version = "0.25", default-features=false, features= ["png", "jpeg", "gif", "webp"] }
+zip = { version = '2.4', default-features = false }
+regex = '1'
+rustfft = '6'
+[target.'cfg(windows)'.dependencies]
+cpal = '0.16'
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+strip = true
+opt-level = "s"
+codegen-units = 16

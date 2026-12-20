@@ -1,0 +1,12 @@
+/src-tauri/target/
+/node_modules/
+.env*
+*.log
+*.pem
+*.key
+.DS_Store
+/dist/
+
+/src-tauri/gen/
+*.sql.dpapi
+/target/

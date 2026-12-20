@@ -1,0 +1,68 @@
+/* Controles compactos do chat e revisão das operações locais. */
+body .acao-compor, .oficina button, #anexos button, .acoes-codigo button {
+  border:1px solid #435364; background:#222c35; color:#d1deea; border-radius:8px;
+  padding:6px 10px; font:500 12px/1.4 "Segoe UI",sans-serif; white-space:nowrap;
+  transition:background .16s, border-color .16s;
+}
+body .acao-compor:hover, .oficina button:hover, #anexos button:hover, .acoes-codigo button:hover {
+  background:#304050; border-color:#61768b;
+}
+body .acao-compor.em-uso {background:#233e37;color:#bde0d4;border-color:#527469}
+body .tools {gap:7px;flex-wrap:wrap}
+body .tools .hint {min-width:0;flex:1}
+body .tools #send {margin-left:auto}
+body .tools button:disabled,.oficina button:disabled {opacity:.5;cursor:default}
+body[data-provedor] .hint {display:none}
+body[data-provedor] .tools #stop {margin-left:auto}
+body[data-provedor] #stop:not([hidden]) + #send {display:none}
+body[data-provedor] .compose {padding:14px;border-radius:17px}
+#barra-contexto {display:flex;align-items:center;gap:12px;margin:8px 5px 0;color:#a6b6c7;font-size:12px}
+#barra-contexto button {display:flex;align-items:center;gap:7px;border:0;background:none;padding:3px 0;color:inherit;font:inherit}
+#barra-contexto button:hover {color:#edf3f9}
+#indicador {width:13px;height:13px;border-radius:50%;background:conic-gradient(#b2d3e3 var(--uso,0%), #44515f 0);mask:radial-gradient(transparent 42%,black 47%)}
+#local-projeto {flex:1;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#nota-projeto:not(:empty), #projeto-status:not(:empty) {margin:8px 4px;color:#e7c8ab;font-size:13px;overflow-wrap:anywhere}
+#anexos,.acoes-codigo {display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+#anexos {max-height:78px;overflow:auto}
+#anexos button {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.acoes-codigo {margin-top:10px}
+#turns .assistant code {display:block;max-width:100%;overflow:auto;white-space:pre;tab-size:4;
+  border:1px solid #334354;border-radius:11px;padding:14px 16px;margin:8px 0;
+  background:#0a1018cc;color:#cde2f6;font:14px/1.65 var(--mono);scrollbar-color:#455565 transparent}
+#turns .assistant {min-width:0}
+#turns,#messages,#feed,body>footer {min-width:0}
+.oficina {color:#e2ebf3;background:linear-gradient(152deg,#202b36,#131920 70%);border:1px solid #465666;
+  padding:22px;width:min(455px,93vw);max-height:89vh;overflow:auto;scrollbar-color:#435263 transparent;
+  border-radius:18px;box-shadow:0 22px 80px #0009;font-size:14px;overflow-wrap:anywhere}
+.oficina::backdrop {background:#05080db0}
+.oficina[open] {animation:lift .18s ease-out}
+.oficina h2 {font:600 20px/1.3 "Segoe UI",sans-serif;letter-spacing:-.03em;margin:0}
+.cab-projeto,.linha-projeto,.rodape-revisao {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.oficina #fechar-projeto {font-size:20px;line-height:1;border:0;background:transparent}
+.oficina section {padding:16px 0 4px}
+.oficina section+section {margin-top:14px;border-top:1px solid #36424e}
+.oficina small {display:block;color:#adbdcc;line-height:1.5;margin:6px 0 10px;font-size:12px}
+.oficina .metricas {display:grid;grid-template-columns:repeat(3,1fr);font-size:12px;color:#a2b6c8;gap:10px;margin-top:14px}
+.metricas b {display:block;font-size:18px;color:#e6edf3;font-weight:500;font-variant-numeric:tabular-nums}
+.oficina progress {width:100%;height:6px;accent-color:#a2bdcf}
+#memoria {color:#b7cade;font-size:12px;margin:10px 0 2px}
+#caminho-projeto,#servidor-atual {font:12px/1.6 var(--mono);color:#b7cede}
+#opcoes-mcp {font-size:13px;margin-top:18px}
+#opcoes-mcp summary {color:var(--ink);font-size:14px}
+#modo-projeto {accent-color:#a4c1d5;width:18px;height:18px}
+#args-mcp {display:block;width:100%;margin:6px 0 12px;padding:8px;background:#10161c;border:1px solid #4d5965;border-radius:6px;color:var(--ink)}
+#revisao {width:min(760px,94vw)}
+#previa {padding:16px;overflow:auto;max-height:53vh;background:#0c1117;font:13px/1.55 var(--mono);white-space:pre-wrap;border-radius:9px;tab-size:4}
+.adicao {color:#acdfc3;background:#193029}
+.remocao {color:#edb9ab;background:#342224}
+.rodape-revisao {justify-content:flex-end;flex-wrap:wrap}
+#parar-tarefa {margin-right:auto}
+#permitir {background:#bed3e4;color:#14212d}
+@media(max-width:650px){
+  body .tools .hint {display:none}
+  body .tools {gap:5px}
+  body .acao-compor {padding:5px 7px}
+  body .column {width:calc(100% - 24px)}
+  body>header {flex-wrap:wrap}
+  #barra-contexto {gap:5px;font-size:11px}
+}

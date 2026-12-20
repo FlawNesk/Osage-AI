@@ -1,0 +1,51 @@
+/* Identidade compartilhada entre a entrada e a conversa. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0e12;
+  --panel: #161b21;
+  --line: #313942;
+  --ink: #e9edf2;
+  --muted: #a2adb9;
+  --ice: #c4d6e6;
+  --mono: Consolas, "Courier New", monospace;
+  font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, summary:focus-visible, textarea:focus-visible {
+  outline: 2px solid #c3d8e8;
+  outline-offset: 3px;
+}
+[hidden] { display: none !important; }
+.wordmark { display:inline-flex; align-items:center; gap:10px; font-weight:600; letter-spacing:-.03em; }
+.wordmark i { color:#9bafc1; font-style:normal; font-weight:400; }
+.mark {
+  position:relative; display:inline-block; width:21px; height:21px;
+  color:#b6c9d9; transform:rotate(-12deg);
+}
+.mark::before {
+  content:""; position:absolute; left:1px; top:3px; width:19px; height:9px;
+  background:currentColor; border-radius:14px 14px 2px 2px;
+}
+.mark::after {
+  content:""; position:absolute; left:6px; top:11px; width:5px; height:7px;
+  border:2px solid currentColor; border-top:0; border-left:0; border-radius:0 0 5px 3px;
+}
+.dust {
+  pointer-events:none; position:absolute; inset:0; overflow:hidden;
+  background-image:radial-gradient(1px 1px at 12px 21px,#afc9e58c 90%,transparent),
+    radial-gradient(1.2px 1.2px at 66px 9px,#bdcfdf6e 85%,transparent),
+    radial-gradient(1px 1px at 35px 33px,#c5d8e440 80%,transparent);
+  background-size:123px 83px,199px 139px,53px 67px;
+  animation:drift 38s ease-in-out infinite alternate;
+}
+@keyframes drift { to { background-position:14px -11px,-8px 13px,5px 3px; } }
+@keyframes lift { from { opacity:0; transform:translateY(5px); } }
+@media(prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+}

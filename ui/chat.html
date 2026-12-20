@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Osage AI · Conversa</title>
+<link rel="stylesheet" href="osage.css">
+<link rel="stylesheet" href="projeto.css">
+<style>
+body { height:100vh; display:grid; grid-template-rows:auto minmax(0,1fr) auto; position:relative; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#141a20 0,#0e1217 49%,#0b0e12 85%); }
+body>.dust { z-index:-1; opacity:.42; mask-image:linear-gradient(90deg,#0009,transparent 35%,transparent 65%,#000a); }
+header { display:flex; align-items:center; gap:16px; min-height:54px; padding:0 24px; border-bottom:1px solid #262c33; background:#101418eb; }
+header .wordmark { font-size:16px; } .context { border-left:1px solid var(--line); padding-left:16px; font-size:13px; color:var(--muted); }
+.health { margin-left:auto; display:flex; align-items:center; gap:7px; font-size:12px; color:#c0ccd6; }
+.health::before { content:""; width:6px; height:6px; border-radius:50%; background:#a7bccb; }
+body[data-state="offline"] .health::before,body[data-state="error"] .health::before { background:#d5b19e; }
+body[data-state="busy"] .health::before { animation:breathe 1s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity:.35; } }
+button { color:var(--ink); }
+#retry,#stop { background:#252e37; border:1px solid #4c5763; border-radius:7px; font-size:12px; padding:5px 10px; }
+#feed { overflow-y:auto; min-height:0; scrollbar-color:#46505b transparent; }
+.column { width:min(calc(100% - 48px),700px); margin-inline:auto; }
+#messages { min-height:100%; display:flex; flex-direction:column; padding:24px 5px 38px; }
+#empty { flex:1; display:grid; align-content:center; justify-items:center; gap:10px; }
+.paper { display:grid; place-items:center; width:min(100%,430px); height:clamp(100px,35vh,295px); container-type:size; }
+#art { margin:0; white-space:pre; font-family:var(--mono); line-height:1; font-weight:600; color:#a9b9c6; }
+#art.reveal { animation:draw var(--duration,2.3s) steps(var(--lines,60), end) both; }
+@keyframes draw { from { clip-path:inset(0 0 100% 0); } to { clip-path:inset(0); } }
+#empty h1 { font:italic clamp(26px,4vh,37px)/1.12 Georgia,serif; margin:0; letter-spacing:-.04em; }
+#skip { border:0; background:none; font-size:12px; color:var(--muted); padding:5px 10px; }
+.intro-action { min-height:28px; }
+#turns { display:flex; flex-direction:column; }
+.msg { animation:lift .2s ease; padding:9px 0; margin:0 0 10px; }
+.msg strong { display:block; font-size:12px; font-weight:600; color:#afbfcd; margin-bottom:6px; }
+.msg p { font-size:16px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+.user { align-self:flex-end; max-width:88%; background:#1d242c; border:1px solid #303943; border-radius:16px 16px 4px 16px; padding:10px 16px; }
+.user strong { color:#b9c2cb; } .assistant { align-self:stretch; }
+footer { position:relative; padding:15px 0 12px; }
+.compose { position:relative; border:1px solid #505a65; background:linear-gradient(145deg,#1c2229,#15191e); border-radius:18px;
+  box-shadow:0 12px 38px #0006,inset 0 1px 0 #fff1; padding:11px 13px; }
+.compose:focus-within { border-color:#8397a8; }
+.pet { position:absolute; bottom:calc(100% - 5px); right:21px; width:49px; height:auto; pointer-events:none; filter:drop-shadow(0 2px 5px #0008); }
+textarea { display:block; width:100%; min-height:28px; max-height:130px; resize:none; background:transparent; color:var(--ink); border:0; padding:2px 4px; }
+textarea::placeholder { color:#a4aeb9; }
+textarea:focus-visible { outline:0; }
+.tools { display:flex; align-items:center; gap:10px; margin-top:6px; }
+.hint { margin-right:auto; color:#a1aeba; font-size:11px; }
+#send { height:32px; width:36px; border-radius:9px; border:1px solid #ccdae5; background:#bfd0de; color:#152027; font-size:19px; line-height:1; }
+#send:disabled { opacity:.48; }
+details { margin-top:7px; font-size:12px; color:var(--muted); } summary { width:max-content; cursor:pointer; }
+#log { font-family:var(--mono); max-height:72px; overflow:auto; padding-top:5px; white-space:pre-wrap; }
+@media(max-height:530px) { .paper { height:21vh; } #messages { padding-block:14px 28px; } #empty { gap:3px; } }
+.console-turno {margin:6px 0 14px;border-left:2px solid #475b6b;padding:5px 12px;font:12px/1.55 var(--mono);color:#b0c0ce;user-select:text;}
+.console-turno pre {margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;}
+.console-turno pre[data-nivel=erro] {color:#ffc3b2;}
+.console-turno pre[data-nivel=aviso] {color:#e6cda3;}
+.console-turno button {color:#c1d1df;background:#1b252e;border:1px solid #455360;border-radius:6px;padding:3px 8px;font:12px "Segoe UI",sans-serif;margin-bottom:4px;}
+.msg.assistant strong {display:flex;align-items:center;gap:8px;}
+body:not([data-pelucia="oculta"]) .msg.assistant strong::before {
+ content:"";width:30px;height:32px;background:var(--osage-retrato) center/contain no-repeat;
+}
+.compose .pet {pointer-events:auto;touch-action:none;cursor:grab;user-select:none;z-index:2;}
+.compose .pet:active {cursor:grabbing;}
+.compose .pet.livre {position:fixed;bottom:auto;right:auto;z-index:3;}
+.pet:focus-visible {outline:1px solid var(--ice);border-radius:8px;}
+body[data-state=busy][data-reacao=true] .pet {animation:acompanhar 1.8s ease-in-out infinite alternate;}
+@keyframes acompanhar {to {transform:translateY(-3px) rotate(3deg);}}
+</style><link rel="stylesheet" href="preferencias.css"><link rel="stylesheet" href="atmosfera.css"><link rel="stylesheet" href="sessoes.css"><link rel="stylesheet" href="estacao.css"><link rel="stylesheet" href="modelos.css"><link rel="stylesheet" href="orquestra.css"><link rel="stylesheet" href="agente.css"><link rel="stylesheet" href="alive.css"><link rel="stylesheet" href="album.css"><link rel="stylesheet" href="passagem.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="palette.css"><script src="bridge.js"></script></head>
+<body data-text-only data-state="loading"><div class="atmosfera" aria-hidden="true"><i class="estrelas"></i><i class="garoa"></i><i class="lua"></i></div><div class="dust" aria-hidden="true"></div><header><button id="alternar-sessoes" aria-controls="sessoes" title="Mostrar ou recolher sessões">Sessões</button><div class="wordmark"><span class="mark" aria-hidden="true"></span><span>Osage <i>AI</i></span></div>
+<button type="button" class="voltar-launcher" id="voltar-launcher" title="Encerrar conversa e voltar ao launcher">Launcher</button><button type="button" class="buscar-chat" id="buscar" title="Buscar nesta conversa (Ctrl+F)" aria-label="Buscar nesta conversa">⌕</button>
+<div id="busca-chat" hidden><input type="search" aria-label="Buscar mensagem" placeholder="Buscar na conversa"><output aria-live="polite"></output><button aria-label="Ocorrência anterior">↑</button><button aria-label="Próxima ocorrência">↓</button><button aria-label="Fechar busca">×</button></div><div class="health" id="status" role="status">Conectando…</div><button id="abrir-atividade" aria-expanded="false" aria-controls="atividade">Atividade</button><button id="retry" hidden>Reconectar</button></header>
+<aside id="sessoes" aria-label="Sessões e ambientes" hidden>
+  <div class="rotulo-sessoes">Conversas</div>
+  <button id="nova-sessao">Nova sessão</button>
+  <button id="novo-ambiente" title="Escolher pasta do ambiente">Escolher ambiente…</button>
+  <nav id="lista-sessoes" aria-label="Histórico por ambiente"></nav>
+  <button id="abrir-alive" aria-haspopup="dialog" title="Osage · companhia no desktop">
+    <img alt=""><span>Osage<small>Área de trabalho</small></span><i></i>
+  </button>
+  <button id="aparencia" aria-haspopup="dialog" disabled><span>Aparência<small></small></span></button>
+</aside>
+<aside id="atividade" aria-label="Log de atividade" hidden><div class="titulo-log"><h2>Atividade da Osage</h2>
+<button class="fechar-log" aria-label="Recolher log">×</button></div><ol aria-label="Eventos técnicos"></ol>
+<div class="acoes-log"><label><input type="checkbox"> Avisos e erros</label><button class="copiar-log">Copiar tudo</button>
+</div></aside>
+<main id="feed"><div class="column" id="messages"><section id="empty"><div class="paper" hidden><pre id="art" role="img" aria-label="Retrato da Osage em arte ASCII"></pre></div>
+<h1>Osage<span>-chan</span></h1><div class="intro-action"><button id="skip" hidden>Pular abertura</button><span class="nome-jp" lang="ja">おさげちゃん</span></div></section><div id="turns" role="log"></div></div></main>
+<footer><div class="column"><div class="compose"><img class="pet" alt="Pelúcia da Osage" tabindex="0" draggable="false" title="Arraste para mover. Duplo clique ou Home para voltar." hidden>
+<div id="anexos" hidden></div><div id="aviso-anexos" role="status"></div>
+<div id="pesquisa-anexo" hidden><span data-raw></span><button type="button" aria-label="Remover fontes">×</button></div>
+<div id="nv-espera" hidden><span></span><button type="button" hidden></button></div>
+<textarea id="input" aria-label="Mensagem" rows="1" placeholder="Mensagem para a Osage…"></textarea><div class="tools"><button id="preferencias" disabled aria-haspopup="dialog" aria-label="Abrir preferências" title="Preferências">⚙</button><button class="acao-compor" id="modelo-chat" title="Modelos">Modelos</button>
+<button class="acao-compor" id="agente" hidden aria-haspopup="dialog" title="Modo, esforço e skills">Build</button>
+<button class="acao-compor" id="abrir-pesquisa" title="Pesquisar e anexar fontes" aria-label="Pesquisar e anexar fontes" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.1" ry="9.4"/><path d="M3 9h18M3 15h18"/></svg></button>
+<button class="acao-compor" id="anexar" title="Texto e código até 2 MiB · PNG, JPEG e WebP até 12 MiB" aria-label="Anexar arquivos" hidden>Arquivo</button>
+<button class="acao-compor" id="abrir-projeto" aria-haspopup="dialog" hidden>Projeto</button>
+
+<span class="hint">Shift + Enter para nova linha</span><button id="stop" hidden>Parar</button><button id="send" aria-label="Enviar mensagem" title="Enviar (Enter)" disabled>↑</button></div></div>
+<div id="barra-contexto" hidden>
+<button id="contexto" title="Ver uso e contexto"><span id="indicador"></span><span id="tokens">Contexto novo</span></button>
+<span id="local-projeto"></span>
+<button id="novo-contexto" title="Mantém as mensagens na tela e reinicia a memória da IA">Novo contexto</button>
+</div><div id="nota-projeto" role="status"></div>
+<button id="ir-ao-fim" hidden>↓ Ir à última mensagem</button> </div></footer>
+<dialog class="oficina" id="painel-pesquisa" aria-labelledby="titulo-pesquisa">
+  <div class="cab-projeto"><h2 id="titulo-pesquisa">Pesquisar e anexar fontes</h2><button id="fechar-pesquisa" aria-label="Fechar">×</button></div>
+  <p>Funciona com qualquer modelo. Apenas o termo vai para o serviço escolhido.</p>
+  <form id="pesquisar-fontes">
+    <nav><button type="button" data-fonte="music" aria-pressed="true">Música</button>
+    <button type="button" data-fonte="wiki" aria-pressed="false">Wikipedia</button>
+    <button type="button" data-fonte="brave" aria-pressed="false">Web · Brave</button></nav>
+    <div id="brave-opcoes" hidden><small>Requer chave do Brave Search. Pode haver cobrança por consulta. A chave não fica salva.</small>
+    <input id="brave-chave" type="password" maxlength="256" autocomplete="off" placeholder="Brave Search API key" aria-label="Brave Search API key"></div>
+    <div class="linha-pesquisa"><input id="termo-pesquisa" required maxlength="240" autocomplete="off" placeholder="Artista ou música" aria-label="Termo da pesquisa"><button id="executar-pesquisa" type="submit">Pesquisar</button></div>
+  </form>
+  <small id="pesquisa-estado" role="status">Apple Music · iTunes</small>
+  <div id="resultados-pesquisa" data-raw></div>
+  <div id="usar-fontes" hidden><small>Revise antes de enviar. As ações no PC ficam pausadas nesta mensagem.</small><button id="anexar-fontes">Anexar fontes</button></div>
+</dialog>
+
+<template id="icone-excluir-sessao">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3.5 6h17M9 6V3.5h6V6M6 6l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/>
+  </svg>
+</template>
+<dialog class="oficina" id="exclusao" aria-labelledby="titulo-exclusao" aria-describedby="texto-exclusao">
+  <h2 id="titulo-exclusao">Apagar sessão?</h2>
+  <p id="texto-exclusao">O histórico local e o rascunho de <strong id="nome-exclusao"></strong>
+    serão apagados permanentemente. A pasta e os arquivos do projeto serão mantidos.</p>
+  <div id="erro-exclusao" role="alert"></div>
+  <div class="rodape-revisao">
+    <button id="cancelar-exclusao" autofocus>Cancelar</button>
+    <button id="apagar-sessao">Apagar sessão</button>
+  </div>
+</dialog>
+<dialog class="oficina" id="painel-projeto" aria-labelledby="projeto-titulo">
+  <div class="cab-projeto"><h2 id="projeto-titulo">Projeto</h2><button id="fechar-projeto" aria-label="Fechar painel">×</button></div>
+  <section id="uso-detalhes">
+    <div id="modelo-real">Aguardando o primeiro envio</div>
+    <div class="metricas">
+      <div>Entrada<b id="uso-entrada">—</b></div><div>Saída<b id="uso-saida">—</b></div><div>Acumulado<b id="uso-total">—</b></div>
+    </div>
+    <div id="memoria" aria-live="polite">Memória · 0 de 10 trocas</div>
+    <progress id="progresso-uso" max="100" value="0"></progress>
+    <small id="explica-uso">A memória desta conversa guarda até dez trocas, incluindo anexos.</small>
+  </section>
+  <section id="acesso-projeto">
+    <label class="linha-projeto"><b>Permitir ferramentas</b><input id="modo-projeto" type="checkbox"></label>
+    <small id="info-projeto">Cada ação pede sua aprovação. Os dados aprovados acompanham o pedido ao modelo.</small>
+    <p id="caminho-projeto">Nenhuma pasta selecionada</p>
+    <button id="escolher-pasta">Escolher pasta…</button> <button id="soltar-pasta" hidden>Remover acesso</button>
+    <button id="navegar-mcp">Conectar Edge</button>
+    <small id="info-edge">Perfil temporário do Edge. Cada ação exige revisão e o conteúdo aprovado segue ao modelo. Conectar substitui o MCP atual.</small>
+    <details id="opcoes-mcp">
+      <summary>Servidor MCP local</summary>
+      <p id="servidor-atual"></p>
+      <small>Selecione um servidor de confiança. Ele roda no seu computador com suas permissões. As ferramentas serão descritas ao modelo no modo Projeto.</small>
+      <label>Argumentos do servidor em JSON<input type="text" id="args-mcp" placeholder='["--stdio"]' autocomplete="off"></label>
+      <button id="conectar-mcp">Escolher e iniciar servidor…</button> <button id="desconectar-mcp" hidden>Desconectar</button>
+    </details>
+  </section>
+  <div role="status" id="projeto-status"></div>
+</dialog>
+<dialog class="oficina" id="revisao" aria-labelledby="titulo-revisao">
+  <h2 id="titulo-revisao">Revisar ação</h2>
+  <p id="aviso-revisao"></p><pre id="previa" tabindex="0"></pre>
+  <div class="rodape-revisao"><button id="parar-tarefa">Parar tarefa</button><button id="recusar">Recusar</button><button id="permitir">Permitir uma vez</button></div>
+</dialog>
+<script src="words.js"></script><script src="locale.js"></script><script src="extras.js"></script><script src="preferencias.js"></script>
+<script src="modelos.js"></script>
+<script src="agente.js"></script><script src="busca.js"></script>
+<script src="projeto.js"></script>
+<script src="companhia.js"></script>
+<script src="guarda-chuva.js"></script>
+<script src="estacao.js"></script>
+<script src="interacoes.js"></script>
+<script src="retrato3d.js"></script>
+<script src="ritmo.js"></script>
+<script src="orquestra.js"></script>
+<script src="atividade.js"></script>
+<script src="sessoes.js"></script>
+
+<script src="alive.js"></script><script src="passagem.js"></script>
+<script src="chat.js"></script><script src="studio.js"></script><script src="palette.js"></script></body></html>

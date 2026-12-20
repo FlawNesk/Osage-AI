@@ -1,0 +1,73 @@
+name: Desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src-tauri/**', 'ui/**', 'package*.json', '.github/workflows/desktop.yml', 'mailbox/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libdbus-1-dev libgtk-3-dev patchelf libfuse2t64 xvfb dbus-x11
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci --ignore-scripts
+      - run: node mailbox/test.mjs
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --release --features custom-protocol --locked
+      - name: Windows MSI
+        if: runner.os == 'Windows'
+        run: npm run build -- --ci --bundles msi
+      - name: Linux executable and Debian package
+        if: runner.os == 'Linux'
+        run: npm run build -- --ci --bundles deb
+      - name: Linux launch check
+        if: runner.os == 'Linux'
+        run: |
+          export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+          dbus-run-session -- xvfb-run -a sh -ec '
+            src-tauri/target/release/osage-ai &
+            pid=$!
+            sleep 8
+            kill -0 "$pid"
+            kill "$pid"
+          '
+      - name: Linux AppImage
+        if: runner.os == 'Linux'
+        run: npm run build -- --ci --bundles appimage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: Archive packages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: osage-${{ runner.os }}
+          if-no-files-found: warn
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/osage-ai

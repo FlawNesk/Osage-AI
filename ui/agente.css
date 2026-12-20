@@ -1,0 +1,37 @@
+#agente {color:var(--acento);background:#b1d5f212;border-color:#91b5d440}
+#agente[data-modo=ultra]{color:#ffdaac;border-color:#eac28a60}
+#painel-agente {color-scheme:dark;width:min(530px,94vw);margin:auto;max-height:88vh;padding:24px;
+  background:radial-gradient(ellipse at 25% -30%,#365270,transparent 58%),#141d26;
+  border:1px solid #475e70;border-radius:21px;color:#e8f0f6;font:14px/1.48 "Segoe UI",sans-serif;
+  box-shadow:0 22px 90px #03060ace;overflow:auto}
+#painel-agente::backdrop{background:#03070cba;backdrop-filter:blur(5px)}
+#painel-agente[open]{animation:lift .19s ease-out}
+#painel-agente :is(header,label,.ag-linha){display:flex;justify-content:space-between;align-items:center;
+  gap:6px;background:none;border:none;padding:0;height:auto;flex-wrap:wrap;position:static}
+#painel-agente :is(h2,h3),.gal-aviso h3{margin:4px 0;font-size:21px;font-weight:600;letter-spacing:-.04em}
+#painel-agente h3{font-size:17px}
+#painel-agente small{letter-spacing:.17em;color:#aec9df;font-weight:600;font-size:10px}
+#painel-agente :is(button,select){font:500 13px "Segoe UI";color:inherit;border:1px solid #829aaf40;
+  padding:8px 11px;background:#26323f;border-radius:9px;cursor:pointer}
+#painel-agente button:hover{background:#38495c}
+#painel-agente #ag-fechar{font-size:22px;padding:3px 10px;background:none;border:0}
+#ag-modos{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:21px}
+#painel-agente #ag-modos button{text-align:left;line-height:1.4;font-size:12px;color:#bed1df;padding:11px}
+#ag-modos i{font:11px Consolas;color:inherit;opacity:.74}
+#ag-modos b{display:block;font-size:15px;margin:9px 0 3px}
+#painel-agente button[aria-pressed=true],#painel-agente #ag-modos [aria-pressed=true],#galeria .gal-fontes [aria-pressed=true],#galeria .gal-confirmar{
+  background:linear-gradient(120deg,#d0e5f7,#9ebcd4);color:#132332;border-color:transparent}
+#painel-agente p,.gal-aviso p,#ag-lista{color:#b2c4d3;font-size:13px;margin:10px 0 17px}
+#painel-agente section{border-top:1px solid #ffffff18;padding-top:14px}
+#painel-agente article{border:1px solid #ffffff14;padding:10px;background:#0f171f;border-radius:11px;margin-top:7px}
+#painel-agente article button{font-size:12px;padding:5px 8px}
+#painel-agente article b{margin-right:auto;overflow-wrap:anywhere}
+#painel-agente pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+#painel-agente button:disabled{opacity:.45;cursor:default}
+#ag-nota{color:#f5d4ab}
+#info-edge{display:block;margin-top:7px}
+#galeria .gal-fontes{display:flex;gap:4px;margin-top:6px}
+#galeria .gal-fontes button{font-size:13px;padding:6px 10px}
+.gal-aviso{background:linear-gradient(135deg,#223344,#15222d);padding:22px;border:1px solid #82a2bb40;border-radius:14px}
+@media(max-width:540px){#painel-agente{padding:15px}#painel-agente #ag-modos button{padding:7px;font-size:11px}
+  #ag-modos b{font-size:13px}#agente{max-width:108px;overflow:hidden;text-overflow:ellipsis}}

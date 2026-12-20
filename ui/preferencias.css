@@ -1,0 +1,71 @@
+.preferencias #tour {padding:14px;background:linear-gradient(140deg,#33404d,#1e232e);border:1px solid #63778a65;border-radius:16px;color:#e4ecf4}
+#tour .tour-capa,.tour-acoes {display:flex;align-items:center;gap:12px}
+#tour .tour-capa img {width:62px;height:72px;object-fit:contain}
+#tour h3 {margin:6px 0;font-size:18px}
+#tour p,#estado-versao {font-size:13px;line-height:1.6}
+#tour .tour-acoes {justify-content:space-between;gap:5px;flex-wrap:wrap}
+#tour #tour-mais,#updates #usar-versao {background:#bed6e7;color:#152432}
+#guia-inicio {width:auto;min-width:32px;font-weight:600;-webkit-app-region:no-drag}
+#updates {padding:8px 4px}
+#updates h3 {margin:8px 0 3px}
+#buscar,#busca-chat button,#ir-ao-fim { background:#222a32;color:#cad8e4;border:1px solid #3d4751;border-radius:7px; }
+#buscar { width:29px;height:29px;font-size:21px;line-height:1; }
+#busca-chat { position:absolute;z-index:3;top:51px;right:12px;display:flex;align-items:center;gap:5px;padding:8px;background:#182028;border:1px solid #45535f;border-radius:10px;box-shadow:0 5px 12px #0006; }
+#busca-chat input { width:150px; color:var(--ink);background:#10171d;border:1px solid #45535f;border-radius:5px;padding:6px; }
+#busca-chat output { font-size:11px; }
+#ir-ao-fim { position:absolute;top:-29px;left:50%;transform:translateX(-50%);font-size:12px;padding:4px 10px; }
+.msg.encontrada { outline:1px solid #8faec7; outline-offset:3px; border-radius:8px; }
+.preferencias nav {flex-wrap:wrap;}
+.preferencias .pref-pagina details {margin-top:14px}
+.preferencias .pref-pagina summary {cursor:pointer;font-size:13px;color:#b8cddd}
+.preferencias #nv-usar,.preferencias #or-usar,.preferencias #or-conectar {background:#bcd3e4;color:#152430;border-color:#bcd3e4;font-weight:600}
+.preferencias #or-usar:hover,.preferencias #or-conectar:hover {background:#d1e5f3}
+.preferencias .pref-pagina button:disabled {opacity:.55}
+body>header .health {min-width:0;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
+.voltar-launcher {border:1px solid var(--line);border-radius:7px;background:#1c252d;color:#d4e1ea;font-size:12px;padding:5px 9px;white-space:nowrap}
+#nv-painel,#or-painel {padding:10px 12px;border:1px solid #7389a844;border-radius:12px}
+#nv-painel[open],#or-painel[open] {background:#8199ac0b}
+#nv-painel summary,#or-painel summary {font-weight:600}
+#nv-painel label,#or-painel label {display:block;margin-top:10px}
+#nv-modelos {display:block}
+#nv-modelos,#or-modelos {max-width:100%;width:100%;margin-block:5px}
+#nv-status,#or-status {display:block;font-size:13px;line-height:1.4;color:#cad9e6;margin:8px 0}
+@media(max-width:620px){body>header {flex-wrap:wrap;padding:7px 10px;gap:6px}body>header .health {max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+.preferencias .entrada-chave {display:block;width:100%;margin:6px 0 9px;padding:8px;background:#10161c;border:1px solid #4d5965;border-radius:6px;color:#e1ebf0;}
+#preferencias { font:18px/1 "Segoe UI Symbol","Segoe UI",sans-serif; color:#adbdca; cursor:pointer; }
+.compose #preferencias { width:32px;height:30px;border:1px solid #3f4a54;border-radius:8px;background:#222930; }
+#preferencias:hover { color:white; }
+dialog.preferencias { color:var(--ink); background:#151c23; width:min(368px,calc(100vw - 28px)); max-height:calc(100vh - 46px);
+ padding:0; border:1px solid #475563; border-radius:15px; box-shadow:0 20px 75px #0009; margin:auto 18px 24px auto; }
+dialog.preferencias::backdrop { background:#05080b55; }
+dialog.preferencias header { min-height:0; height:auto; padding:17px 18px 10px; display:flex; align-items:center; justify-content:space-between; border:none; background:transparent; }
+.preferencias h2 { margin:0; font-size:17px; letter-spacing:-.02em; }
+.preferencias button,.preferencias select { color:#d7e2eb; background:#242e38; border:1px solid #40505e; border-radius:7px; padding:5px 9px; font-size:13px; }
+.preferencias button:hover:not(:disabled) { background:#34424e; }
+.preferencias nav { display:flex; padding:0 16px 12px; gap:3px; border-bottom:1px solid #323b45; }
+.preferencias nav button { flex:1; padding:5px 2px; border-color:transparent; color:#aebcc9; background:transparent; }
+.preferencias nav button[aria-pressed=true] { color:white; background:#2e3b47; }
+.pref-pagina { padding:8px 18px 14px; }
+.pref-pagina .campo { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:43px; font-size:13px; cursor:pointer; }
+.pref-pagina select { max-width:55%; } .pref-pagina input { accent-color:#acc4d6; }
+.pref-pagina input[type=checkbox] { width:17px;height:17px; }
+.pref-pagina small { display:block;color:#a5b3c1; } .pref-pagina small:empty { display:none; }
+.pref-pagina .volume { flex-wrap:wrap; padding-top:10px; }
+.volume input { width:100%; }.secundario { margin-block:5px; }
+.preferencias .aviso:not(:empty) { padding:0 17px 13px; color:#bdcdda; font-size:12px; }
+body[data-tema=chuva] { background:radial-gradient(ellipse at 50% 25%,#233442,#101a22 75%); }
+body[data-tema=chuva] .portrait { background:radial-gradient(ellipse at 50% 42%,#425b6b,#182935 70%); }
+body[data-tema=chuva] .dust { opacity:.58; mask-image:linear-gradient(90deg,#0009,transparent 36%,transparent 64%,#0009);
+ background-image:repeating-linear-gradient(109deg,transparent 0 12px,#a8c8d060 13px,transparent 14px 40px);
+ background-size:87px 14px;background-repeat:space;animation:garoa 3s linear infinite; }
+@keyframes garoa { to {background-position:-87px 70px;} }
+body[data-tema=madrugada],body[data-tema=madrugada] .portrait { background:#07090b; }
+body[data-tema=madrugada] .compose { background:#111518; }
+body[data-tema=madrugada] .dust { display:none; }
+body[data-efeitos=false] * {animation:none!important; transition:none!important;}
+body[data-fonte=grande] .msg p { font-size:19px; } body[data-fonte=compacta] .msg p { font-size:14px; }
+body[data-largura=ampla] .column { max-width:940px;width:calc(100% - 48px); }
+.pet.reagindo { animation:aceno .6s ease-in-out; transform-origin:55% 95%; }
+@keyframes aceno { 30%{transform:rotate(-8deg) translateY(-3px)} 66%{transform:rotate(6deg) translateY(-1px)} }
+.msg .copiar { border:0; background:transparent; color:#b3c7d5; font-size:12px; margin-top:4px; opacity:0; }
+.msg:hover .copiar,.msg:focus-within .copiar { opacity:1; }

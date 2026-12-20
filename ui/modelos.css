@@ -1,0 +1,37 @@
+#galeria {width:min(672px,94vw);height:min(690px,90vh);max-height:94vh;margin:auto;padding:0;overflow:hidden;
+  color:#edf4fa;color-scheme:dark;background:linear-gradient(155deg,#202e3a,#121a23 55%);border:1px solid #526578;
+  box-shadow:0 22px 98px #02070cc9;border-radius:22px;font:14px/1.45 "Segoe UI",sans-serif}
+#galeria[open] {display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;animation:lift .22s ease-out}
+#galeria::backdrop {background:#040911ad;backdrop-filter:blur(6px)}
+#galeria button,#galeria input {font:inherit;color:inherit;border:0;background:transparent;border-radius:9px;padding:7px 12px;cursor:pointer}
+#galeria button:hover {background:#90b4d326}
+#galeria button:focus-visible {outline:2px solid #d7ecff;outline-offset:-2px}
+.gal-topo,.gal-busca,.gal-base,.gal-filtros {display:flex;align-items:center;gap:7px;padding:0 22px}
+.gal-topo {justify-content:space-between;padding-block:18px 15px}
+.gal-topo small,.gal-provedor {color:#a4c2d7;letter-spacing:.13em;font:600 10px/1.4 "Segoe UI",sans-serif;text-transform:uppercase}
+.gal-topo h2 {font:600 23px/1.32 "Segoe UI",sans-serif;letter-spacing:-.04em;margin:0}
+#galeria #gal-fechar,#galeria #gal-atualizar {font-size:21px;padding:4px 10px}
+#galeria #gal-buscar {flex:1;min-width:0;cursor:text;border:1px solid #485867;background:#0d1620;padding:10px 14px;outline-color:#9ec6d8}
+.gal-filtros {padding-top:12px;flex-wrap:wrap;gap:3px}
+#galeria .gal-filtros button {font-size:13px;color:#bdcdd9}
+#galeria .gal-filtros button[aria-pressed=true] {background:#d0e0eb;color:#152431}
+#gal-estado {color:#b6c9d6;font-size:12px;margin:10px 24px}
+#gal-lista {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr));grid-auto-rows:max-content;gap:9px;
+  overflow:auto;padding:3px 22px 15px;scrollbar-width:thin;scrollbar-color:#536575 transparent;align-content:start}
+#galeria button[hidden] {display:none}
+#galeria .gal-fontes {display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+#galeria .gal-fontes button {font-size:13px;padding:6px 10px}
+#galeria .gal-fontes button[aria-pressed=true] {background:#c6d8e5;color:#172330}
+.gal-linha {min-width:0;position:relative}
+#galeria .gal-modelo {display:grid;gap:5px;text-align:left;width:100%;height:100%;padding:14px 38px 14px 16px;
+  border-radius:14px;border:1px solid #354652;background:#1d2934b8;transition:background .15s,border-color .15s}
+#galeria .gal-modelo[aria-current=true] {border-color:#70978f;background:#21383c}
+.gal-atual {font-size:10px;margin-left:10px;color:#a9e3d0;letter-spacing:.04em}
+.gal-info {font-size:12px;color:#bdd0de}
+.gal-nome {font-weight:600;font-size:15px;overflow-wrap:anywhere}
+#galeria .gal-fav {position:absolute;top:6px;right:6px;padding:3px 7px;color:#abbfcc;font-size:20px}
+#galeria .gal-fav[aria-pressed=true] {color:#f8d197}
+.gal-base {padding-block:11px;justify-content:space-between;border-top:1px solid #314352}
+.gal-base p {color:#abc1d0;font-size:12px;margin:0}
+#galeria #gal-chave {background:#304252;white-space:nowrap}
+@media(max-height:525px){.gal-topo {padding-block:8px}.gal-topo small {display:none}.gal-filtros {padding-top:6px}#gal-estado {margin-block:6px}}

@@ -1,0 +1,14 @@
+{
+  "identifier": "main",
+  "description": "Local app windows may receive events and start a drag.",
+  "windows": [
+    "main",
+    "pet",
+    "pet-*"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging"
+  ]
+}

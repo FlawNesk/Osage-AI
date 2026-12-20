@@ -1,0 +1,186 @@
+/* Two album palettes, independent of the user's wallpaper. */
+body[data-tema=estacao],[data-amostra=estacao] {
+ --alto:#262629;--horizonte:#d5d3d0;--bairro:#898888;--torre:#49494c;--telhado:#222224;--ceu:#18181a;--luz-a:#777;--luz-b:#464648;
+ --acento:#e5e4df;--quente:#fbf9f2;--gelo:#f3f2ef;--vidro:#18181af7;--ink:#f1f0ec;--muted:#c1c0bd;--panel:#1a1a1c;
+}
+body[data-tema=ciclone],[data-amostra=ciclone] {
+ --alto:#79797a;--horizonte:#cccccc;--bairro:#77777a;--torre:#3a3a3b;--telhado:#202021;--ceu:#242426;--luz-a:#8a8a8b;--luz-b:#434345;
+ --acento:#ef9a9f;--quente:#8fb6dd;--gelo:#f4f4f4;--vidro:#1c1c1ef7;--ink:#f6f6f6;--muted:#c8c8ca;--panel:#1b1b1d;
+}
+body[data-tema=estacao]:not(.wall-on) .atmosfera,body[data-tema=estacao] :is(.dust,.portrait:before,.portrait:after) {filter:grayscale(1)}
+body:is([data-tema=estacao],[data-tema=ciclone]) :is(.boas-vindas,.settings) {
+ background:linear-gradient(135deg,color-mix(in srgb,var(--panel),var(--acento) 7%),var(--panel) 68%);
+ border-color:#ffffff23;box-shadow:0 22px 66px #0003;
+}
+body:is([data-tema=estacao],[data-tema=ciclone]) :is(.boas-vindas h2,.caption p,.nome-jp,.nuvem-atalho,.link-inicio,#sessao-resumo) {color:var(--gelo)}
+body:is([data-tema=estacao],[data-tema=ciclone]) :is(.nuvem-atalho,.link-inicio:hover) {background:#fff1;border-color:#fff3}
+body:is([data-tema=estacao],[data-tema=ciclone]) :is(.iniciar,#send) {color:var(--panel);background:var(--acento);border:0}
+body:is([data-tema=estacao],[data-tema=ciclone]) .iniciar:hover {background:var(--quente);transform:translateY(-2px)}
+body:is([data-tema=estacao],[data-tema=ciclone]) :is(.compose,dialog,.msg.user,#atividade,#sessoes) {color:var(--ink);background:color-mix(in srgb,var(--vidro) 87%,transparent);border-color:#fff3}
+body[data-tema=estacao] :is(.titlebar,header:not(dialog *),.compose .tools,#sessoes,#atividade,.msg.user,.nuvem-atalho,#busca-chat){filter:grayscale(1)}
+body:is([data-tema=estacao],[data-tema=ciclone]) >header {background:color-mix(in srgb,var(--panel) 74%,transparent);border-color:#fff1}
+body[data-tema=estacao] :is(.preferencias nav,.pref-pagina:not([data-pagina="Aparência"],[data-pagina="Fundo"],[data-pagina="Caixa postal"]),#or-conectar) {filter:grayscale(1)}
+.entrada-osage .station-id {display:flex;align-items:center;gap:12px;font:10px/1.4 Consolas,monospace;letter-spacing:.22em;color:var(--acento)}
+.station-id i {height:1px;flex:1;background:linear-gradient(90deg,var(--acento),transparent)}
+.station-id b {font-weight:400;letter-spacing:.09em}
+.entrada-osage .welcome-links {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px}
+.entrada-osage .welcome-links button {margin:0;padding:6px 3px;font-size:12px}
+.switch-language {width:auto;max-width:136px;height:28px;background:#1d1d21c9;color:white;border:1px solid #fff3;border-radius:7px;padding:0 6px;font:12px 'Segoe UI';cursor:pointer}
+.entrada-osage .boas-vindas {overflow:auto}
+html[lang=ja] .entrada-osage .boas-vindas h2 {font:500 clamp(31px,4.7vw,51px)/1.35 "Yu Gothic UI",sans-serif;letter-spacing:0}
+html[lang=ja] .boas-vindas h2 em {font-style:normal}
+dialog.preferencias {width:min(484px,calc(100vw - 24px));overflow:auto;backdrop-filter:blur(28px)}
+dialog.preferencias nav button {padding:7px 10px}
+.preferencias .paleta {grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.preferencias .paleta button {grid-column:span 2;overflow-wrap:anywhere;white-space:normal;font-size:11px;padding:6px 2px}
+.preferencias .paleta button:nth-child(-n+2) {grid-column:span 5;font-size:13px}
+.preferencias .paleta button:nth-child(-n+2)::before {height:52px;
+ background:linear-gradient(143deg,transparent 51%,var(--torre) 51.4% 55%,transparent 55.4%),
+ radial-gradient(circle at 76% 38%,var(--quente) 7%,transparent 7.7%),linear-gradient(14deg,var(--telhado) 30%,transparent 30.5%),
+ linear-gradient(178deg,var(--alto),var(--horizonte))}
+#wallpaper,.wall-sample {background-color:#17171a}
+#wallpaper {display:none;position:absolute;inset:0;z-index:20}
+.wall-on #wallpaper {display:block}
+.wall-on .atmosfera>:not(#wallpaper),.wall-on .atmosfera::before,.wall-on .atmosfera::after {display:none!important}
+.wall-sample {width:100%;height:120px;margin-bottom:12px;border:1px solid #fff3;border-radius:12px}
+.preferencias :is(#letter,#invite) {width:100%;border:1px solid #fff3;background:#0003;color:inherit;font:14px/1.45 "Segoe UI",sans-serif;padding:10px;border-radius:8px;resize:vertical}
+.mail-actions {display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.mail-actions img {max-height:88px;max-width:36%;border-radius:6px}
+#letters article {margin-top:12px;padding:12px;background:#ffffff0e;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+#letters article small {display:block} #letters article p {margin:5px 0}
+#mail-state {display:block;font-size:13px;line-height:1.5;min-height:1.5em}
+#mail-fixed:not([hidden]),#invite-field:not([hidden]) {display:grid;gap:6px;margin:10px 0;font-size:13px}
+#mail-fixed strong {font:13px/1.5 Consolas,monospace;overflow-wrap:anywhere;user-select:text;color:var(--acento)}
+#invite[aria-invalid=true] {border-color:#f4b5ab}
+#mail-channel[hidden],#invite-field[hidden],#mail-fixed[hidden] {display:none!important}
+.preferencias #submit-mail {color:#19191b;background:var(--acento)}
+@media(max-height:610px){.entrada-osage .boas-vindas {gap:9px;padding-block:16px}}
+
+body[data-tema=estacao] #empty::before {background:radial-gradient(ellipse closest-side,#171718c9 22%,#18181a82 60%,transparent)}
+body[data-tema=estacao]:has(.msg) #feed {background:linear-gradient(90deg,transparent,#111113d4 16%,#101013e6 50%,#111113d4 84%,transparent)}
+body.wall-on:has(.msg) #feed {background:linear-gradient(90deg,transparent,#11111361 20%,#11111378 50%,#11111361 80%,transparent)}
+body[data-tema=estacao] :is(.caption h1 span,#empty h1 span) {color:var(--acento)}
+body[data-tema=estacao] #sessao-resumo:before {background:var(--acento);box-shadow:0 0 0 4px #fff2}
+body[data-tema=ciclone] :is(.caption h1 span,#empty h1 span) {color:var(--acento)}
+body[data-tema=ciclone] .station-id i {background:linear-gradient(90deg,var(--acento),var(--quente))}
+dialog.preferencias nav {display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+dialog.preferencias nav button {min-width:0;padding-inline:3px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:445px){dialog.preferencias nav {grid-template-columns:repeat(3,1fr)}}
+
+.preferencias #sender {min-width:90px;width:55%;border:1px solid #fff3;background:#0003;color:inherit;font:14px "Segoe UI",sans-serif;padding:9px;border-radius:8px}
+.preferencias #sender[aria-invalid=true]{border-color:#f4b5ab}
+.preferencias [data-pagina="Caixa postal"] h3 {margin:0 0 8px}
+.preferencias #sender-help {display:block;line-height:1.5}
+.preferencias #attachment {cursor:zoom-in}
+.preferencias #attachment.zoom {max-height:320px;max-width:100%;cursor:zoom-out}
+
+/* Anticyclone. A two-sided record sleeve in silver, ink and paper. */
+.duet {display:none}
+[data-tema=ciclone] {--azure:#507faf;--coral:#cc646d}
+[data-tema=ciclone] .atmosfera .estacao {filter:grayscale(1)}
+[data-tema=ciclone] .atmosfera .estacao .claridade {background:transparent}
+[data-tema=ciclone] .atmosfera .estacao .nevoa {opacity:.33}
+body[data-tema=ciclone]>.titlebar {background:#232325}
+body.entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait {background:#b4b4b4!important;border:0;container-type:inline-size}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait .dust {display:none}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .duet {display:block;position:absolute;inset:0;pointer-events:none}
+.duet svg {position:absolute;width:94%;height:100%;left:3%;opacity:.84}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .stage {inset:4% auto auto 6%;width:46%;height:38%;rotate:-10deg}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .stage #sprite,
+#duet-back {width:100%;object-fit:contain;filter:contrast(1.04) drop-shadow(-3px 2px 0px var(--azure));height:100%}
+#duet-back {position:absolute;bottom:4%;right:6%;width:46%;height:38%;rotate:170deg;filter:contrast(1.04) drop-shadow(-3px 2px 0 var(--coral))}
+.duet .album-type {position:absolute;inset:50% 0 auto;transform:translateY(-50%) scaleX(1.06);font:1000 15cqw/.81 'Arial Black',Impact,sans-serif;letter-spacing:-.075em;color:white;text-align:center}
+.duet .album-type b {display:block;font-weight:900}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait .caption {top:auto;left:5%;width:48%;bottom:3%;right:auto;color:#262629}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .caption h1,.entrada-osage[data-tema=ciclone]:not(.wall-on) .caption h1 span {font:700 6.1cqw/1 'Segoe UI',sans-serif;letter-spacing:-.06em;color:#19191b;text-shadow:none;margin-block:5px}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .caption p {font-size:12px;min-height:33px;line-height:1.35;color:#252526;text-shadow:none}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .caption .nome-jp {display:none}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait::before {content:'おさげちゃん';position:absolute;top:4%;right:6%;font:700 12px 'Yu Gothic UI',sans-serif;letter-spacing:.25em;color:#252526}
+.entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait::after {content:'';position:absolute;top:9%;right:6%;width:24%;height:4px;background:linear-gradient(90deg,var(--azure) 0 33.3%,#fff 33.3% 66.7%,var(--coral) 66.7%)}
+body.entrada-osage[data-tema=ciclone] #inicio {background:#f3f2f0;color:#222225;border:0;box-shadow:none}
+body.entrada-osage[data-tema=ciclone] #inicio :is(h2,.station-id,.mark,#configurar,#sessao-resumo,.link-inicio,.nuvem-atalho,.nuvem-atalho span){color:#202022}
+body.entrada-osage[data-tema=ciclone] #inicio .station-id i {height:2px;background:linear-gradient(90deg,#212123 0 66%,var(--azure) 66% 83%,var(--coral) 83%)}
+body.entrada-osage[data-tema=ciclone] #inicio .saudacao::after {background:#999}
+body.entrada-osage[data-tema=ciclone] #inicio h2 {font-family:'Arial Black','Segoe UI',sans-serif;font-weight:900;font-size:clamp(36px,5.8vw,74px);letter-spacing:-.07em;line-height:.97}
+body.entrada-osage[data-tema=ciclone] #inicio h2 em {color:#212123;font-style:normal;font-weight:900}
+html[lang=ja] body.entrada-osage[data-tema=ciclone] #inicio h2 {font-family:'Yu Gothic UI',sans-serif;font-size:clamp(30px,4.8vw,55px);letter-spacing:0;line-height:1.25}
+body.entrada-osage[data-tema=ciclone] #inicio #sessao-resumo:before {background:var(--azure);box-shadow:0 0 0 4px #507faf20}
+body.entrada-osage[data-tema=ciclone] #inicio .iniciar {color:white;background:#232324;border-radius:6px;box-shadow:none}
+body.entrada-osage[data-tema=ciclone] #inicio .iniciar span {color:#fc8d98}
+body.entrada-osage[data-tema=ciclone] #inicio .nuvem-atalho {border:1px solid #adaeb0;border-radius:6px;background:transparent}
+body.entrada-osage[data-tema=ciclone] #inicio .nuvem-atalho:hover {background:#d7e1ec}
+body.entrada-osage[data-tema=ciclone] #inicio .link-inicio:hover {background:#e7e6e4}
+body.entrada-osage[data-tema=ciclone] #inicio button:focus-visible{outline:2px solid #27598c;outline-offset:2px}
+body[data-tema=ciclone] .preferencias .paleta button[data-amostra=ciclone]::before,.preferencias .paleta button[data-amostra=ciclone]::before {
+ background:linear-gradient(115deg,#232324 0 18%,#6188b4 18% 22%,transparent 22% 78%,#d56d77 78% 82%,#232324 82%),linear-gradient(180deg,transparent 40%,white 40% 61%,transparent 61%),#b4b4b4}
+body.chat-osage[data-tema=ciclone]:not(.wall-on) .atmosfera {background:#b4b4b4}
+body.chat-osage[data-tema=ciclone]:not(.wall-on) .estacao {opacity:.32}
+body.chat-osage[data-tema=ciclone]:not(.wall-on) #empty::before {background:radial-gradient(ellipse closest-side,#181819b8 0%,#24242691 54%,transparent)}
+body.chat-osage[data-tema=ciclone] #empty h1 {font-family:'Arial Black','Segoe UI',sans-serif;font-weight:900;color:white;text-shadow:none}
+body.chat-osage[data-tema=ciclone] #empty h1 span {color:white;font-style:normal}
+body.chat-osage[data-tema=ciclone] #empty .nome-jp::before {background:var(--quente)}
+body.chat-osage[data-tema=ciclone] #empty .nome-jp::after {background:var(--acento)}
+body.chat-osage[data-tema=ciclone]:not(.wall-on):has(.msg) #feed {background:linear-gradient(90deg,#1616169c,#1e1e20f2 16%,#1e1e20f7 50%,#1e1e20f2 84%,#1616169c)}
+body.chat-osage[data-tema=ciclone] .compose {border-radius:13px;border-color:#dadada99;box-shadow:-3px 0 var(--azure),3px 0 var(--coral),0 6px 26px #1113}
+body.chat-osage[data-tema=ciclone] #send {background:#f4f3f2;color:#202020}
+body.chat-osage[data-tema=ciclone] .msg.assistant strong {color:var(--acento)}
+body.chat-osage[data-tema=ciclone] .msg.user strong {color:var(--quente)}
+body.chat-osage[data-tema=ciclone] .msg.user {background:#333335}
+@media (max-width:690px),(max-height:515px) {
+ .entrada-osage[data-tema=ciclone]:not(.wall-on) .duet svg,
+ .entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait::before,
+ .entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait::after {display:none}
+ .entrada-osage[data-tema=ciclone]:not(.wall-on) .caption p {display:none}
+}
+@media(max-width:690px){
+ .entrada-osage[data-tema=ciclone]:not(.wall-on) .stage {inset:8% auto auto 1%;width:27%;height:84%}
+ .entrada-osage[data-tema=ciclone]:not(.wall-on) #duet-back {bottom:8%;right:1%;width:27%;height:84%}
+ .duet .album-type {font-size:7.5cqw}
+ .entrada-osage[data-tema=ciclone]:not(.wall-on) .caption {display:none}
+ body.entrada-osage[data-tema=ciclone] #inicio h2 {font-size:36px}
+}
+
+body.entrada-osage[data-tema=ciclone]:not(.wall-on) .portrait .caption :is(#fala,h1 span) {color:#1d1d20}
+body.chat-osage[data-tema=ciclone]:not(.wall-on):has(.msg) footer {
+ background:linear-gradient(90deg,#1616169c,#1e1e20f2 16%,#1e1e20f7 50%,#1e1e20f2 84%,#1616169c)
+}
+
+/* Release card and lookup drawer */
+#release-notice:not([hidden]) {
+ position:fixed;z-index:35;right:18px;top:54px;display:grid;
+ width:min(320px,calc(100vw - 36px));grid-template-columns:38px minmax(0,1fr) auto;
+ align-items:center;gap:13px 10px;padding:16px;border-radius:17px;
+ color:#f5f5f5;background:linear-gradient(126deg,#30343aef,#151619fa 75%);
+ backdrop-filter:blur(20px);border:1px solid #ffffff36;border-top-color:#ffffff75;
+ box-shadow:0 14px 45px #0005,0 2px 6px #0002;font:14px/1.35 "Segoe UI",sans-serif;
+ -webkit-app-region:no-drag;
+}
+#release-notice svg {width:38px;height:38px;padding:8px;stroke:#fcfbfb;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none;background:#ffffff14;border-radius:12px}
+#release-notice div {grid-column:2/-1}
+#release-notice strong {font-size:15px;letter-spacing:-.02em}
+#release-notice small {display:block;color:#c5c9d1;margin-top:3px;font:12px/1.4 var(--mono)}
+#release-notice button {font:600 12px/1.4 "Segoe UI",sans-serif;border-radius:10px;padding:9px 10px;cursor:pointer}
+#release-notice #release-go {grid-column:1/3;background:#f4f5f6;color:#171820;border:0}
+#release-notice #release-later {color:#ddd;background:transparent;border:1px solid #ffffff26}
+#release-notice button:hover {filter:brightness(.9);box-shadow:0 0 0 2px #ffffff38}
+@media(prefers-reduced-motion:no-preference){
+ #release-notice:not([hidden]) {animation:show-update .32s ease-out both}
+ @keyframes show-update {from{opacity:0;transform:translateY(-9px)}}
+}
+#abrir-pesquisa svg {vertical-align:middle}
+#painel-pesquisa[open] {display:flex;flex-direction:column;gap:12px;width:min(525px,94vw);max-height:88vh;overflow:auto;padding:22px}
+#painel-pesquisa :is(p,small){font-size:12px;color:#b9c5ce;margin:0}
+#painel-pesquisa nav,.linha-pesquisa,#usar-fontes:not([hidden]),#pesquisa-anexo:not([hidden]){display:flex;align-items:center;gap:8px}
+#painel-pesquisa nav{flex-wrap:wrap}
+#painel-pesquisa :is(nav button[aria-pressed=true],#anexar-fontes,#executar-pesquisa){background:#e2e8ed;color:#17212b;border-color:transparent}
+#painel-pesquisa input{border:1px solid #ffffff30;border-radius:9px;background:#11151a;color:#f7f7f7;font:14px "Segoe UI",sans-serif;min-width:0;padding:9px;width:100%}
+#brave-opcoes,#brave-chave,.linha-pesquisa{margin-top:10px}
+#resultados-pesquisa{overflow:auto;min-height:0;padding:1px 6px 1px 1px}
+#resultados-pesquisa:empty{display:none}
+#resultados-pesquisa button{display:grid;gap:4px;width:100%;margin:0 0 6px;white-space:normal;text-align:left;overflow-wrap:anywhere;padding:10px}
+#resultados-pesquisa button strong{font-size:14px}
+#resultados-pesquisa button small{color:#a0bfd9}
+#pesquisa-anexo:not([hidden]){margin:0 0 6px;padding:4px 8px;background:#7e93aa22;border-radius:10px;font-size:12px}
+#pesquisa-anexo span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#pesquisa-anexo button{margin-left:auto;color:inherit;background:transparent;font-size:18px;border:none}
+@media(max-height:570px){#painel-pesquisa[open]{gap:6px;padding:13px}#resultados-pesquisa:not(:empty){min-height:95px}}

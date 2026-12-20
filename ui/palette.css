@@ -1,0 +1,9 @@
+.palette-kit{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px;border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:16px;align-items:center;margin:18px 0}
+.palette-name{min-width:0;border:0;border-bottom:1px solid var(--muted);background:transparent;color:inherit;padding:5px}
+.palette-samples,.palette-tools,.palette-kit small{grid-column:1/-1;display:flex;gap:4px}
+.palette-samples label{position:relative;flex:1;height:44px;border-radius:6px;overflow:hidden;transition:flex .24s ease}
+.palette-samples label:hover,.palette-samples label:focus-within{flex:1.6;outline:1px solid var(--ink)}
+.palette-samples input{width:100%;height:100%;opacity:0;cursor:pointer}
+.palette-tools{flex-wrap:wrap;gap:6px}.palette-tools button{flex:auto!important;width:auto!important}
+body.user-palette .atmosfera{filter:none!important}body.user-palette .compose{background:var(--vidro)!important;border-color:color-mix(in srgb,var(--acento) 48%,transparent)!important}
+@media(prefers-reduced-motion:reduce){.palette-samples label{transition:none}}
