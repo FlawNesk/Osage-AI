@@ -17,7 +17,11 @@ xdotool click 1
 sleep 7
 kill -0 "$pid"
 import -window root "$prefix-chat.png"
-if [ "$3" = appimage ]; then
+if [ "$3" = deb ]; then
+  xdotool mousemove 635 696 click 1
+  sleep 5
+fi
+if [ "$3" = appimage ] || [ "$3" = deb ]; then
   xdotool mousemove 650 790 click 1
   xdotool type --delay 36 'Local smoke test'
   xdotool key Return

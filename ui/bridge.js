@@ -16,7 +16,7 @@
     async tocar_intro(lines){
       stop();
       const ms=lines*42, vol=painel.valores.volume/100;
-      if(!vol)return ms;
+      if(!vol||document.body.dataset.linux==='true')return ms;
       const sound=intro=new Audio('intro.mp3');sound.volume=vol;
       const start=performance.now();
       sound.play().catch(()=>{});

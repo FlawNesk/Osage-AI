@@ -488,6 +488,16 @@ const painel = (() => {
         const data=await osage.api.preferencias();
         opcoesPelucia(data.pelucias);
         Object.assign(valores,data.valores);window.legacyAvailable=data.legacy;
+        if(data.linux){
+          // Keep the animated portrait, without starting a WebKit multimedia pipeline.
+          document.body.dataset.linux='true';
+          if(valores.abertura==='completa')valores.abertura='ascii';
+          const sound=campo('abertura').querySelector('[value=completa]');
+          if(sound)sound.remove();
+          const volume=campo('volume').closest('label');
+          volume.hidden=true;
+          if(volume.previousElementSibling?.tagName==='SMALL')volume.previousElementSibling.hidden=true;
+        }
         for(const k of Object.keys(valores)) aplicar(k);
         if(aparencia) {
           aparencia.disabled=false;
