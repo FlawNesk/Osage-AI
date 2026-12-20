@@ -4,7 +4,8 @@
 
   function mount() {
     const body = document.body;
-    if (!body || body.classList.contains('studio')) return;
+    if (!body || body.dataset.mounted) return;
+    body.dataset.mounted='1';
     body.classList.add('studio');
 
     const svgNS = 'http://www.w3.org/2000/svg';

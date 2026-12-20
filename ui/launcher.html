@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/png" href="osage.png"><title>Osage AI</title>
+<html lang="en" class="starting"><head><meta charset="utf-8"><link rel="stylesheet" href="startup.css"><script src="startup.js"></script><link rel="icon" type="image/png" href="osage.png"><title>Osage AI</title>
 <link rel="stylesheet" href="osage.css">
 <style>
 body { height:100vh; display:flex; flex-direction:column; }
@@ -63,7 +63,7 @@ h3 { margin:0 0 7px; font-size:13px; font-weight:600; color:#cad4de; }
 .boas-vindas,.settings {animation:entrada .28s ease-out}
 @keyframes entrada {from {opacity:.2;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.boas-vindas,.settings {animation:none}}
-</style><link rel="stylesheet" href="preferencias.css"><link rel="stylesheet" href="atmosfera.css"><link rel="stylesheet" href="estacao.css"><link rel="stylesheet" href="modelos.css"><link rel="stylesheet" href="orquestra.css"><link rel="stylesheet" href="album.css"><link rel="stylesheet" href="passagem.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="palette.css"><script src="bridge.js"></script></head><body><div class="atmosfera" aria-hidden="true"><i class="estrelas"></i><i class="garoa"></i><i class="lua"></i></div>
+</style><link rel="stylesheet" href="preferencias.css"><link rel="stylesheet" href="atmosfera.css"><link rel="stylesheet" href="estacao.css"><link rel="stylesheet" href="modelos.css"><link rel="stylesheet" href="orquestra.css"><link rel="stylesheet" href="album.css"><link rel="stylesheet" href="passagem.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="palette.css"><script src="bridge.js"></script></head><body class="studio entrada-osage"><div class="atmosfera" aria-hidden="true"><i class="estrelas"></i><i class="garoa"></i><i class="lua"></i></div>
 <header class="titlebar osage-drag-region"><div class="wordmark"><span class="mark" aria-hidden="true"></span><span>Osage <i>AI</i></span></div>
 <select class="switch-language" aria-label="Language" title="Language"><option value="en">English</option><option value="es">Español</option><option value="ja">日本語</option><option value="pt-BR">Português (Brasil)</option></select>
 <button id="guia-inicio" aria-label="Guia rápido" title="Guia rápido" disabled>?</button>

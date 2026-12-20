@@ -145,6 +145,7 @@ async function iniciarUI(resposta) {
   await filtrarModelos();
   await painel.pronta;
   boasVindas.launcher();
+  window.dispatchEvent(new Event('osage-layout-ready'));
   preview.disabled=false;
   document.getElementById('guia-inicio').disabled=false;
   atalho.disabled=false; configurar.disabled=false;

@@ -11,6 +11,7 @@
       {
         "title": "Osage AI",
         "label": "main",
+        "backgroundColor": "#242424",
         "url": "launcher.html",
         "width": 1040,
         "height": 730,

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src-tauri/**', 'ui/**', 'package*.json', '.github/workflows/desktop.yml', 'mailbox/**']
+    paths: ['src-tauri/**', 'ui/**', 'package*.json', '.github/workflows/desktop.yml', 'mailbox/**', 'tests/**']
   pull_request:
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libdbus-1-dev libgtk-3-dev patchelf libfuse2t64 xvfb dbus-x11 xdotool imagemagick
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libdbus-1-dev libgtk-3-dev patchelf libfuse2t64 xvfb dbus-x11 xdotool imagemagick sqlite3
       - run: rustup update stable --no-self-update
       - run: rustup default stable
       - uses: Swatinem/rust-cache@v2
@@ -68,15 +68,12 @@ jobs:
             export XDG_DATA_HOME="$PWD/$edition-profile"
             export XDG_CONFIG_HOME="$PWD/$edition-settings"
             export XDG_CACHE_HOME="$PWD/$edition-cache"
-            dbus-run-session -- xvfb-run -a sh -ec '
-              "$1" &
-              pid=$!
-              trap "kill $pid 2>/dev/null || true" EXIT
-              sleep 8
-              kill -0 "$pid"
-              xdotool search --onlyvisible --name "Osage AI"
-              import -window root "$2"
-            ' smoke "$exe" "$GITHUB_WORKSPACE/linux-$edition.png"
+            # One new profile takes the tour. One returning profile sends a local demo message.
+            if [ "$edition" = appimage ]; then
+              mkdir -p "$XDG_DATA_HOME/io.github.flawnesk.osageai"
+              printf '%s' '{"guide_chat":true}' >"$XDG_DATA_HOME/io.github.flawnesk.osageai/preferences.json"
+            fi
+            dbus-run-session -- xvfb-run -a -s "-screen 0 1280x1024x24" sh "$GITHUB_WORKSPACE/tests/linux-desktop.sh" "$exe" "$GITHUB_WORKSPACE/linux-$edition" "$edition"
           done
       - name: Save the Linux smoke test screens
         if: runner.os == 'Linux' && always()

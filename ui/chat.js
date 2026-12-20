@@ -213,6 +213,7 @@ window.addEventListener('osageready',async()=>{
   else boasVindas.depois(()=>osage.api.identidade().then(mostrarIdentidade).catch(()=>{}));
   await sessoes.iniciar();
   await osage.api.conectar();input.focus();
+  window.dispatchEvent(new Event('osage-layout-ready'));
   async function poll(){try{render(await osage.api.eventos());setTimeout(poll,state==="busy"?55:275)}catch{render([{kind:'state',text:'offline'}]);setTimeout(poll,1500)}}
   poll()
 });

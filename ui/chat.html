@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/png" href="osage.png"><title>Osage AI · Conversa</title>
+<html lang="en" class="starting"><head><meta charset="utf-8"><link rel="stylesheet" href="startup.css"><script src="startup.js"></script><link rel="icon" type="image/png" href="osage.png"><title>Osage AI · Conversa</title>
 <link rel="stylesheet" href="osage.css">
 <link rel="stylesheet" href="projeto.css">
 <style>
@@ -63,7 +63,7 @@ body:not([data-pelucia="oculta"]) .msg.assistant strong::before {
 body[data-state=busy][data-reacao=true] .pet {animation:acompanhar 1.8s ease-in-out infinite alternate;}
 @keyframes acompanhar {to {transform:translateY(-3px) rotate(3deg);}}
 </style><link rel="stylesheet" href="preferencias.css"><link rel="stylesheet" href="atmosfera.css"><link rel="stylesheet" href="sessoes.css"><link rel="stylesheet" href="estacao.css"><link rel="stylesheet" href="modelos.css"><link rel="stylesheet" href="orquestra.css"><link rel="stylesheet" href="agente.css"><link rel="stylesheet" href="alive.css"><link rel="stylesheet" href="album.css"><link rel="stylesheet" href="passagem.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="palette.css"><script src="bridge.js"></script></head>
-<body data-text-only data-state="loading"><div class="atmosfera" aria-hidden="true"><i class="estrelas"></i><i class="garoa"></i><i class="lua"></i></div><div class="dust" aria-hidden="true"></div><header><button id="alternar-sessoes" aria-controls="sessoes" title="Mostrar ou recolher sessões">Sessões</button><div class="wordmark"><span class="mark" aria-hidden="true"></span><span>Osage <i>AI</i></span></div>
+<body class="studio chat-osage" data-text-only data-state="loading"><div class="atmosfera" aria-hidden="true"><i class="estrelas"></i><i class="garoa"></i><i class="lua"></i></div><div class="dust" aria-hidden="true"></div><header><button id="alternar-sessoes" aria-controls="sessoes" title="Mostrar ou recolher sessões">Sessões</button><div class="wordmark"><span class="mark" aria-hidden="true"></span><span>Osage <i>AI</i></span></div>
 <button type="button" class="voltar-launcher" id="voltar-launcher" title="Encerrar conversa e voltar ao launcher">Launcher</button><button type="button" class="buscar-chat" id="buscar" title="Buscar nesta conversa (Ctrl+F)" aria-label="Buscar nesta conversa">⌕</button>
 <div id="busca-chat" hidden><input type="search" aria-label="Buscar mensagem" placeholder="Buscar na conversa"><output aria-live="polite"></output><button aria-label="Ocorrência anterior">↑</button><button aria-label="Próxima ocorrência">↓</button><button aria-label="Fechar busca">×</button></div><div class="health" id="status" role="status">Conectando…</div><button id="abrir-atividade" aria-expanded="false" aria-controls="atividade">Atividade</button><button id="retry" hidden>Reconectar</button></header>
 <aside id="sessoes" aria-label="Sessões e ambientes" hidden>

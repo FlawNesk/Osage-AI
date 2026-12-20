@@ -1,0 +1,4 @@
+html.starting {background:#242424}
+html.starting body,html.starting dialog,html.starting dialog::backdrop {visibility:hidden!important}
+html.starting *,html.starting *::before,html.starting *::after {transition:none!important}
+html.starting body {opacity:0!important}
