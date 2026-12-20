@@ -52,9 +52,10 @@ fn destination(path: &Path) -> String {
 
 fn invite(value: &str, endpoint: &str) -> Result<String> {
     let mut s = value.trim();
-    if s.starts_with("OsageIA") && s.contains("Mailbox") {
+    if (s.starts_with("OsageIA") || s.starts_with("Osage AI")) && s.contains("Mailbox") {
         let rest = s
             .strip_prefix("OsageIA")
+            .or_else(|| s.strip_prefix("Osage AI"))
             .and_then(|v| v.trim_start().strip_prefix('/'))
             .and_then(|v| v.trim_start().strip_prefix("Mailbox"))
             .and_then(|v| v.trim_start().strip_prefix(endpoint))
@@ -486,6 +487,10 @@ mod tests {
         }
         let code = "OsageIA / Mailbox\nhttps://mail.example.invalid/\nInvite abc";
         assert_eq!(invite(code, &endpoint).unwrap(), "abc");
+        assert_eq!(
+            invite(&code.replace("OsageIA", "Osage AI"), &endpoint).unwrap(),
+            "abc"
+        );
         assert!(invite(code, "https://different.invalid").is_err());
         assert!(invite("   ", &endpoint).is_err());
     }

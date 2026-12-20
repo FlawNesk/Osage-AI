@@ -1847,3 +1847,42 @@ pub async fn call(app: &tauri::AppHandle, method: &str, args: &[Value]) -> Res<V
         _ => Err(INVALID.into()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn no_mutating_actions_in_plan() {
+        let mut state = State::default();
+        state.requested = "fixture".into();
+        state.grants.insert("fixture".into());
+        let plan = tools(&state, true);
+        assert!(!plan.is_empty());
+        assert!(plan.iter().all(|v| matches!(
+            v["function"]["name"].as_str(),
+            Some("listar" | "ler" | "sintaxe")
+        )));
+        assert!(tools(&state, false)
+            .iter()
+            .any(|v| v["function"]["name"] == "editar"));
+        state.reset("unapproved");
+        assert!(state.root().is_none());
+    }
+    #[test]
+    fn rejects_sensitive_files_and_non_components() {
+        assert!(allowed_name("main.rs"));
+        for name in [
+            ".env",
+            "..",
+            "a/b",
+            "a\\b",
+            "id_rsa",
+            "private.pem",
+            "credentials.json",
+            "CON",
+            "secret.key",
+        ] {
+            assert!(!allowed_name(name), "{name}");
+        }
+    }
+}

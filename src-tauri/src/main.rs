@@ -65,6 +65,7 @@ impl App {
             self.sessions.lock().unwrap().reset(id)?;
             self.push("provedor", json!(id));
             self.push("uso", V::Null);
+            self.push("memoria", json!(0));
             self.push("state", json!("ready"));
         }
         *selected = id.to_string();
@@ -150,7 +151,11 @@ async fn call(window: tauri::WebviewWindow, app: AppHandle, method: String, args
             }
             provider::reset_confirmation();
             s.select(id)?;
-            s.sessions.lock().unwrap().active.clear();
+            {
+                let mut db = s.sessions.lock().unwrap();
+                db.active.clear();
+                db.total = 0;
+            }
             s.events.lock().unwrap().clear();
             s.in_chat.store(true, Ordering::Release);
             Ok(V::Null)
@@ -162,6 +167,7 @@ async fn call(window: tauri::WebviewWindow, app: AppHandle, method: String, args
             project::set_folder("");
             provider::reset_confirmation();
             s.in_chat.store(false, Ordering::Release);
+            *s.selected.lock().unwrap() = saved_model(&s.dir);
             for (name, w) in app.webview_windows() {
                 if name == "pet" || name.starts_with("pet-") {
                     let _ = w.close();
@@ -226,6 +232,13 @@ async fn call(window: tauri::WebviewWindow, app: AppHandle, method: String, args
         _ => library::call(&app, m, a).await,
     }
 }
+fn saved_model(dir: &std::path::Path) -> String {
+    std::fs::read_to_string(dir.join("model"))
+        .ok()
+        .filter(|s| s != "demo" && provider::valid(s))
+        .unwrap_or_else(|| "super".into())
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -237,11 +250,10 @@ fn main() {
                 std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
             }
             let prefs = library::load(&dir);
+            // Load prior picker grants before a restored session asks for its workspace.
+            let _ = project::init(&dir);
             let sessions = sessions::Store::open(&dir.join("sessions.sqlite3"))?;
-            let selected = std::fs::read_to_string(dir.join("model"))
-                .ok()
-                .filter(|s| provider::valid(s))
-                .unwrap_or_else(|| "super".into());
+            let selected = saved_model(&dir);
             let http = reqwest::Client::builder()
                 .user_agent(concat!("OsageAI/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(std::time::Duration::from_secs(12))

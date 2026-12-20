@@ -7,3 +7,16 @@
 .palette-tools{flex-wrap:wrap;gap:6px}.palette-tools button{flex:auto!important;width:auto!important}
 body.user-palette .atmosfera{filter:none!important}body.user-palette .compose{background:var(--vidro)!important;border-color:color-mix(in srgb,var(--acento) 48%,transparent)!important}
 @media(prefers-reduced-motion:reduce){.palette-samples label{transition:none}}
+
+body.studio.user-palette {
+  --base:var(--panel);--plate:color-mix(in srgb,var(--panel),var(--ink) 5%);
+  --field:color-mix(in srgb,var(--panel),var(--ink) 3%);
+  --shelf:color-mix(in srgb,var(--panel),var(--ceu) 24%);
+  --spot:var(--acento);--print:var(--acento);
+  --good:var(--acento);--warn:var(--quente);
+  --muted:color-mix(in srgb,var(--ink) 72%, var(--panel));
+}
+body.studio.user-palette #sessoes{background:color-mix(in srgb,var(--shelf) 92%, transparent)!important}
+body.studio .palette-kit label{padding:0!important;cursor:pointer}
+body.studio .palette-kit .palette-name{width:100%}
+body.studio .palette-kit input[type=color]{position:absolute;inset:0}

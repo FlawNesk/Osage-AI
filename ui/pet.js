@@ -12,6 +12,7 @@ const panels={
   none:[0,0], chat:[344,316,'#182b3f'], bubble:[286,104,'#e7f3fc'], paper:[266,238,'#fff9ed']
 };
 let state,area,bounds,drag,mode='none',theme,hideTimer,roamTimer,idleTimer,spinTimer;
+let flight=null;
 let pendingFrame,lastFrame='',moving=false,anim=0,lastTime=0;
 let busy=false,own=false,pending='',answer='',question='',dismissed=false;
 const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -78,6 +79,7 @@ function apply(data,reset=false){
   area=data.stage?{width:Math.min(352,data.area.width),height:Math.min(480,data.area.height)}:data.area;
   const size=state.config.size;
   bounds={right:area.width-size,floor:area.height-size,top:data.stage?24:0};
+  if(reset||data.pausa||state.config.size!==before?.config.size)land();
   if(reset || !before){
     p.x=Math.max(0,bounds.right-104);
     p.y=bounds.floor;
@@ -105,13 +107,30 @@ function apply(data,reset=false){
 
 function wake(){
   if(anim || drag || state.pausa || mode!=='none')return;
-  if(!p.vx&&!p.vy&&(!state.config.gravity||p.y===bounds.floor))return;
+  if(!flight&&!p.vx&&!p.vy&&(!state.config.gravity||p.y===bounds.floor))return;
   lastTime=performance.now();
   anim=requestAnimationFrame(step);
 }
 function step(now){
   anim=0;
   if(drag || state.pausa || mode!=='none')return;
+  if(flight){
+    flight.time+=clamp((now-lastTime)/1000,.001,.05);
+    const {time,x,y,toX,apex,rise,glide}=flight;
+    const t=Math.min(1,time/(rise+glide));
+    p.x=x+(toX-x)*(.5-.5*Math.cos(t*Math.PI));
+    if(time<rise){
+      const f=time/rise;
+      p.y=y+(apex-y)*f*f*(3-2*f);
+    }else{
+      if(plush.dataset.air!=='glide')plush.dataset.air='glide';
+      const f=Math.min(1,(time-rise)/glide);
+      p.y=apex+(bounds.floor-apex)*(f-Math.sin(f*2*Math.PI)/(2*Math.PI)*.58);
+      p.x=clamp(p.x+Math.sin(f*Math.PI*3)*Math.sin(f*Math.PI)*22,0,bounds.right);
+    }
+    if(t>=1){p.y=bounds.floor;land()}
+    paint();wake();return;
+  }
   const impact=advance(p,clamp((now-lastTime)/1000,.001,.05),bounds,state.config.gravity);
   if(impact && !reduced.matches){
     $('body').animate([{scale:'1 1'},{scale:'1.09 .88'},{scale:'1 1'}],{duration:170});
@@ -119,13 +138,20 @@ function step(now){
   paint();
   wake();
 }
+function land(){
+  flight=null;
+  delete plush.dataset.air;
+}
 function fly(){
-  if(state.pausa)return;
+  if(state.pausa||drag)return;
   show('none');
   const direction=p.x>bounds.right/2?-1:1;
-  p.vx=direction*(230+Math.random()*260);
-  p.vy=state.config.gravity?-Math.sqrt(4440*Math.min(295,bounds.floor*.68)):
-    (p.y>bounds.floor/2?-1:1)*480;
+  const toX=clamp(p.x+direction*(170+Math.random()*310),0,bounds.right);
+  p.vx=p.vy=0;
+  if(reduced.matches){p.x=toX;p.y=bounds.floor;land();paint();return}
+  const apex=Math.max(bounds.top,p.y-Math.min(bounds.floor*.68,180+Math.random()*240));
+  flight={time:0,x:p.x,y:p.y,toX,apex,rise:.76+Math.random()*.28,glide:Math.max(1.3,(bounds.floor-apex)/134)};
+  plush.dataset.air='rise';
   wake();
 }
 function spin(){
@@ -164,7 +190,7 @@ function show(next,ttl=0){
   mode=next;
   card.hidden=next==='none';
   for(const child of card.children)child.hidden=child.id!==next;
-  if(next!=='none')p.vx=p.vy=0;
+  if(next!=='none'){land();p.vx=p.vy=0;}
   paint();
   if(ttl)hideTimer=setTimeout(()=>show('none'),ttl);
   if(next==='none')wake();
@@ -277,7 +303,7 @@ window.oncontextmenu=e=>{e.preventDefault();if(mode==='none')openChat();else dis
 plush.onclick=e=>{if(!e.detail)openChat();};
 plush.onpointerdown=e=>{
   if(e.button!==0 || drag || !state)return;
-  plush.setPointerCapture(e.pointerId);
+  land();plush.setPointerCapture(e.pointerId);
   p.vx=p.vy=0;
   drag={id:e.pointerId,startX:e.screenX,startY:e.screenY,x:p.x,y:p.y,moved:false,points:[]};
   sample(e);

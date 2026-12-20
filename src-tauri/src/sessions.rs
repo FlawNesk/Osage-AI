@@ -132,6 +132,7 @@ impl Store {
         if history.first().is_some_and(|m| m["role"] != "user") {
             history.remove(0);
         }
+        app.push("memoria", json!(history.len() / 2));
         self.record("user", msg).map_err(|_| ERR)?;
         app.push("sessoes", self.list().map_err(|_| ERR)?);
         Ok(history)
@@ -247,6 +248,10 @@ pub async fn call(app: &AppHandle, m: &str, a: &[V]) -> Reply {
     }
     provider::reset_confirmation();
     db.total = 0;
+    s.push(
+        "memoria",
+        json!(db.messages(false).map_err(|_| ERR)?.len() / 2),
+    );
     s.push("troca",json!({"anterior":previous,"provedor":*selected,"mensagens":db.messages(true).map_err(|_|ERR)?,"sessoes":db.list().map_err(|_|ERR)?}));
     s.push("uso", V::Null);
     s.push("state", json!("ready"));
@@ -255,6 +260,36 @@ pub async fn call(app: &AppHandle, m: &str, a: &[V]) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_import_is_repeatable_and_does_not_restore_grants() {
+        let path =
+            std::env::temp_dir().join(format!("osage-test-{}.sqlite3", uuid::Uuid::new_v4()));
+        {
+            let mut previous = Store::open(&path).unwrap();
+            previous.new_session("super", "private-folder").unwrap();
+            previous.record("user", "old message").unwrap();
+            previous.reset("super").unwrap();
+            previous.record("user", "after reset").unwrap();
+            previous.answer("ready").unwrap();
+        }
+        let mut store = Store::open(Path::new(":memory:")).unwrap();
+        assert_eq!(store.import(&path).unwrap(), 1);
+        assert_eq!(store.import(&path).unwrap(), 0);
+        let list = store.list().unwrap();
+        assert_eq!(list["lista"][0]["pasta"], "");
+        store.active = list["lista"][0]["id"].as_str().unwrap().to_owned();
+        assert_eq!(store.messages(true).unwrap().len(), 3);
+        assert_eq!(store.messages(false).unwrap().len(), 2);
+        let mut old = Store::open(&path).unwrap();
+        old.active = old.list().unwrap()["lista"][0]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert_eq!(old.location(&old.active).unwrap().0, "private-folder");
+        assert_eq!(old.messages(true).unwrap().len(), 3);
+        drop(old);
+        std::fs::remove_file(path).unwrap();
+    }
     #[test]
     fn lifecycle() {
         let mut db = Store::open(Path::new(":memory:")).unwrap();

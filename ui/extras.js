@@ -35,23 +35,7 @@ const extras = {
       <button id="reset-bg">Redefinir posição</button>
     </div>
     <div class="pref-pagina" data-pagina="Caixa postal" hidden>
-      <style>
-        .preferencias #mail-channel {padding:12px 0;margin:4px 0 14px;border-bottom:1px solid #8885}
-        .preferencias #mail-channel small,.preferencias #mail-url {display:block;width:100%;margin:9px 0}
-        .preferencias #mail-url {box-sizing:border-box;padding:9px;border:1px solid #8887;border-radius:8px;background:#0002;color:inherit}
-        .preferencias #mail-fixed strong {font-family:monospace;color:var(--acento);word-break:break-all}
-        .preferencias #letter {box-sizing:border-box;margin:12px 0 5px}
-        .preferencias .mail-file {padding:10px 12px;border-radius:12px;background:#8881;border:1px dashed #8887}
-        .preferencias .mail-preview:not([hidden]) {display:grid;gap:8px;justify-items:start;flex-basis:100%;margin:8px 0;min-width:0}
-        .preferencias .mail-preview :is(video,img) {border-radius:9px;max-width:100%;max-height:260px;object-fit:contain;background:#0002}
-        .preferencias .mail-preview video {width:100%}
-        .preferencias .mail-preview img {cursor:zoom-in;max-height:140px}
-        .preferencias .mail-preview img.zoom {max-height:55vh;cursor:zoom-out}
-        .preferencias .mail-preview img:focus-visible {outline:2px solid var(--acento)}
-        .preferencias #letters article {border-inline-start:3px solid var(--acento)}
-        .preferencias #letters small {margin-bottom:6px}
-        .preferencias .mail-actions [hidden] {display:none!important}
-      </style>
+
       <div id="mail-fixed" hidden><span>Endereço da caixa postal</span><strong data-raw dir="ltr"></strong></div>
       <small id="destination"></small>
       <details id="mail-channel"><summary>Configurar caixa postal</summary>

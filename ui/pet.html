@@ -10,6 +10,24 @@
 <body>
   <div id="grip" hidden>Osage</div>
   <button id="plush" aria-label="Osage" aria-haspopup="dialog">
+    <svg id="flight-art" viewBox="0 0 104 104" aria-hidden="true">
+      <defs>
+        <g id="motor" stroke="#272626" stroke-width="1.6" stroke-linejoin="round">
+          <path fill="#ddd9d1" d="M5 8Q6 3 11 3T17 8V29H5Z"/>
+          <path fill="#fd684c" d="M5 13H17V18H5Z"/>
+          <path fill="#525050" d="M6 27H16L19 34H3Z"/>
+          <path class="exhaust" fill="#ff774c" stroke="#ffac6b" d="M5 36Q5 42 11 59Q18 42 17 36Z"/>
+          <path fill="#fdf0cd" stroke="none" d="M7 35H15Q14 40 11 47Q8 40 7 35Z"/>
+        </g>
+      </defs>
+      <g id="pack"><use href="#motor" x="1" y="42"/><use href="#motor" x="81" y="42"/></g>
+      <g id="canopy" stroke="#202023" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke-width="3.5" d="M52 2V62q0 14 9 9"/>
+        <path fill="#f5f3ed" stroke-width="2" d="M5 36Q13 6 52 5Q91 6 99 36Q88 30 76 37Q64 30 52 37Q40 30 28 37Q16 30 5 36Z"/>
+        <path fill="#ff593e" stroke-width="1.4" d="M28 37Q31 12 52 5V37Q40 30 28 37Z"/>
+        <path fill="#3e3e40" stroke-width="1.4" d="M52 5Q91 6 99 36Q88 30 76 37Q73 12 52 5Z"/>
+      </g>
+    </svg>
     <span id="body"><img src="osage.png" draggable="false" alt=""></span>
     <span id="thinking" hidden>•••</span>
     <span id="sleep" hidden>zᶻ</span>

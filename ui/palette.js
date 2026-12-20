@@ -35,6 +35,10 @@
        p?style.setProperty(k,c):style.removeProperty(k);
      }
      document.body.classList.toggle('user-palette',!!p);
+     if(p) {
+       const [r,g,b]=p.panel.slice(1).match(/../g).map(c=>parseInt(c,16));
+       style.colorScheme=(r*.2126+g*.7152+b*.0722)>140?'light':'dark';
+     } else style.removeProperty('color-scheme');
    }
    const actions=[];
    function action(i,fn,slot=studio.querySelector('.palette-tools')){

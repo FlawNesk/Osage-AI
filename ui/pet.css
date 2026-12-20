@@ -12,9 +12,8 @@ body.stage{background:linear-gradient(150deg,#1d3448f7,#111e2bfa);border-radius:
 #plush{cursor:grab;touch-action:none;display:grid;place-items:center;overflow:hidden}
 #plush:active{cursor:grabbing}
 #body{display:block;width:90%;height:90%;transform-origin:center 80%;transform:rotate(var(--tilt,0deg));pointer-events:none}
-#body img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #0d24314d)}
+#body img{width:100%;height:100%;object-fit:contain;}
 #thinking,#sleep{position:absolute;right:4%;top:8%;pointer-events:none;background:#e8f4fb;color:#24435e;font-weight:700;border-radius:12px;padding:0 7px;letter-spacing:1px;font-size:13px}
-#plush:before{content:"";position:absolute;inset:90% 20% 0;background:radial-gradient(ellipse closest-side,#07192f48,transparent);opacity:var(--shadow,1)}
 #card{padding:6px 7px 10px;isolation:isolate}
 #card:before{content:"";position:absolute;z-index:-1;bottom:5px;left:var(--tail);width:13px;height:13px;background:var(--surface);transform:translateX(-50%) rotate(45deg)}
 #card.below{padding-block:10px 6px}
@@ -55,3 +54,30 @@ textarea::placeholder{color:#a3bbce}
 @keyframes breathe{50%{transform:scale(.985,1.025)}}
 @keyframes nod{to{transform:translateY(-3px)}}
 @keyframes pop{from{opacity:.5;transform:translateY(3px) scale(.98)}}
+
+/* The transparent surface hugs the character even in flight. */
+#flight-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#body{position:relative;z-index:1;transition:scale .22s,translate .22s}
+#pack,#canopy{transform-box:fill-box;opacity:0;transform:scale(.45);transition:transform .22s cubic-bezier(.25,1.4,.25,1),opacity .12s}
+#pack{transform-origin:center center}
+#canopy{transform-origin:center 95%}
+#plush[data-air=rise] #pack,#plush[data-air=glide] #canopy{opacity:1;transform:scale(1)}
+#plush[data-air=rise] #body{scale:.85;translate:0 -7%}
+#plush[data-air=glide] #body{scale:.7;translate:0 4%}
+#thinking,#sleep{z-index:2}
+#card section:not(#paper){background:#232224;color:#faf7f1;border:1px solid #59575b}
+#card:before{background:#232224}
+#chat header button,#actions button,#chat small{color:#e2ded8}
+#actions button,#question{background:#39383b}
+#actions button:hover{background:#51494a}
+#chat form{background:#19181a;border:1px solid #534f50}
+#send{background:#ff856b;color:#19181a}
+#card button{transition:background .16s,scale .2s}
+#card button:active{scale:.95}
+#chat header strong:before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 2px 1px;background:#ff714e;border-radius:100%}
+@media(prefers-reduced-motion:no-preference){
+  #plush[data-air=rise] .exhaust{transform-origin:50% 0%;transform-box:fill-box;animation:jet .105s ease-in-out infinite alternate}
+  #plush[data-air=glide] #canopy{animation:shelter 1.6s ease-in-out infinite alternate}
+}
+@keyframes jet{to{scale:.9 .63}}
+@keyframes shelter{from{rotate:-6deg}to{rotate:6deg}}
