@@ -109,11 +109,19 @@ const boasVindas=(()=>{
     }
     const sair=async fn=>{
       try{
-        await painel.salvas();await feito('guide_key');key.value='';d.close();d.remove();fn();
+        await osage.prazo(painel.salvas());
+        await osage.prazo(feito('guide_key'));
+        key.value='';d.close();d.remove();fn();
       }catch{erro.textContent='Não foi possível salvar a preferência.';}
     };
     $('#om-router').onclick=()=>sair(()=>painel.conexoes(salvo?atual:'or-free',salvo&&nv?'nvidia':'openrouter'));
-    $('#om-preview').onclick=()=>sair(()=>$('#preview').click());
+    $('#om-preview').onclick=async()=>{
+      $('#om-preview').disabled=true;
+      erro.textContent='Aguarde…';
+      // Remember the tour when possible, but don't lock preview behind a write.
+      await osage.prazo(feito('guide_key'),1500).catch(()=>{});
+      key.value='';d.close();d.remove();$('#preview').click();
+    };
     d.querySelector('form').onsubmit=async e=>{
       e.preventDefault();
       if(btn.disabled)return;

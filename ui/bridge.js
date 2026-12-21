@@ -2,10 +2,20 @@
 (() => {
   'use strict';
   const call=(method,args=[])=>window.__TAURI__.core.invoke('call',{method,args});
+  async function prazo(task,ms=5000){
+    let timer;
+    try{
+      return await Promise.race([task,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(new Error('IPC timeout')),ms);
+      })]);
+    }finally{clearTimeout(timer);}
+  }
   let intro, fade=0;
   const stop=()=>{cancelAnimationFrame(fade);if(intro){intro.pause();intro=null;}};
   const ops={
-    async iniciar(config){await call('iniciar',[config]);location.replace('chat.html');},
+    // A late native reply must never redirect the user after we offered a retry.
+    async iniciar(config){await prazo(call('iniciar',[config]));location.replace('chat.html');},
+    situacao_chaves:()=>prazo(call('situacao_chaves'),2500),
     async voltar_launcher(){await call('voltar_launcher');location.replace('launcher.html');},
     async identidade(){
       const raw=await (await fetch('ascii-art.txt')).text();
@@ -32,7 +42,7 @@
     async parar_intro(){stop();}
   };
   const api=new Proxy(ops,{get(t,k){return Object.hasOwn(t,k)?t[k]:(...a)=>call(k,a)}});
-  Object.defineProperty(window,'osage',{value:Object.freeze({api})});
+  Object.defineProperty(window,'osage',{value:Object.freeze({api,prazo})});
   addEventListener('pagehide',stop);
   addEventListener('DOMContentLoaded',()=>{
     for(const btn of document.querySelectorAll('[data-window]')){

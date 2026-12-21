@@ -84,9 +84,18 @@ document.getElementById('inicio-voltar').onclick=()=>mostrarSessao(false);
 const preview = document.getElementById('preview');
 preview.onclick=async()=>{
   if (btn.disabled || atalho.disabled) return;
-  preview.disabled=atalho.disabled=configurar.disabled=true;
-  try{await painel.salvas();await api("iniciar",{provedor:"demo"});}
-  catch { preview.disabled=atalho.disabled=configurar.disabled=false; }
+  const status=document.getElementById('status-inicio');
+  status.hidden=false;
+  status.textContent='Aguarde…';
+  btn.disabled=preview.disabled=atalho.disabled=configurar.disabled=true;
+  try{
+    // Local preview can run with the last persisted preferences.
+    await osage.prazo(painel.salvas(),1500).catch(()=>{});
+    await osage.api.iniciar({provedor:"demo"});
+  }catch{
+    status.textContent='Falha ao abrir · tentar novamente';
+    btn.disabled=preview.disabled=atalho.disabled=configurar.disabled=false;
+  }
 };
 atalho.onclick=()=>btn.click();
 btn.addEventListener("click", async () => {
@@ -108,7 +117,7 @@ btn.addEventListener("click", async () => {
   btn.classList.add("carregando");
   atalho.disabled=true; configurar.disabled=true;
   document.getElementById("btn-txt").textContent = "acordando...";
-  painel.salvas().then(() => api("iniciar", { ...estado })).catch(() => {
+  osage.prazo(painel.salvas()).then(() => api("iniciar", { ...estado })).catch(() => {
     btn.classList.remove("carregando");
     atalho.disabled=false; configurar.disabled=false; mostrarSessao(true);
     document.getElementById("btn-txt").textContent = "Falha ao abrir · tentar novamente";
@@ -143,7 +152,7 @@ async function iniciarUI(resposta) {
     estado.provedor=salvo;
 
   await filtrarModelos();
-  await painel.pronta;
+  await osage.prazo(painel.pronta).catch(()=>{});
   boasVindas.launcher();
   window.dispatchEvent(new Event('osage-layout-ready'));
   preview.disabled=false;
@@ -153,5 +162,8 @@ async function iniciarUI(resposta) {
   painel.pronta.then(()=>digitar(osageLocale.t(greeting)));
 }
 
-if (window.osage?.api) api("carregar").then(iniciarUI);
-else window.addEventListener("osageready", () => api("carregar").then(iniciarUI));
+function carregarInicio(){
+  osage.prazo(api("carregar")).catch(()=>null).then(iniciarUI);
+}
+if(window.osage?.api) carregarInicio();
+else window.addEventListener("osageready",carregarInicio);
