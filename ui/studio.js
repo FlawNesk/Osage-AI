@@ -2,11 +2,49 @@
 (() => {
   'use strict';
 
+  // One train cycle after the last interaction. No repeating timer while idle.
+  // This only affects decoration, never playback, busy indicators or the intro.
+  function ambientMotion() {
+    const root = document.documentElement;
+    const delay = 48000;
+    let timer = 0, deadline = 0, blocked = false;
+    function suspend() {
+      clearTimeout(timer);
+      timer = 0;
+      root.setAttribute('data-ambient-paused', '');
+    }
+    function check() {
+      const remaining = deadline - performance.now();
+      if (remaining > 0) timer = setTimeout(check, remaining);
+      else suspend();
+    }
+    function wake() {
+      if (blocked) return;
+      deadline = performance.now() + delay;
+      if (timer) return;
+      root.removeAttribute('data-ambient-paused');
+      timer = setTimeout(check, delay);
+    }
+    function visibility() {
+      blocked = document.hidden || !!document.querySelector('dialog[open]:not(.om-map)');
+      if (blocked) suspend();
+      else wake();
+    }
+    for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'focus'])
+      window.addEventListener(type, wake, {passive: true});
+    document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('toggle', e => {
+      if (e.target.tagName === 'DIALOG') visibility();
+    }, true);
+    visibility();
+  }
+
   function mount() {
     const body = document.body;
     if (!body || body.dataset.mounted) return;
     body.dataset.mounted='1';
     body.classList.add('studio');
+    ambientMotion();
 
     const svgNS = 'http://www.w3.org/2000/svg';
     function art(parent, tag, attributes) {
@@ -74,7 +112,8 @@
     let frame = 0, previous = 0;
     const axes = [{x: 0, v: 0, target: 0}, {x: 0, v: 0, target: 0}];
     const enabled = () => !reduce.matches && body.dataset.efeitos !== 'false' &&
-      body.dataset.paralaxe !== 'false' && !document.hidden;
+      body.dataset.paralaxe !== 'false' && !document.hidden && body.dataset.safe !== 'true' &&
+      (body.dataset.tema !== 'ciclone' || body.classList.contains('wall-on'));
     function reset() {
       cancelAnimationFrame(frame);
       previous = frame = 0;
@@ -105,7 +144,7 @@
       follow((.5 - (event.clientX - box.left) / box.width) * 32,
         (.5 - (event.clientY - box.top) / box.height) * 24);
     }, {passive: true});
-    portrait.addEventListener('pointerleave', () => follow(0, 0));
+    portrait.addEventListener('pointerleave', () => { if (enabled()) follow(0, 0); });
     reduce.addEventListener('change', reset);
     document.addEventListener('visibilitychange', reset);
     window.addEventListener('blur', reset);

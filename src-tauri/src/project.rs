@@ -501,8 +501,39 @@ fn photo(bytes: &[u8], format: image::ImageFormat) -> Res<(String, String)> {
             .map_err(|_| BAD)?;
         Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(buf)))
     };
-    Ok((encode(&rgb, 90)?, encode(&rgb.thumbnail(96, 96), 78)?))
+    // Bound inline payloads even for noisy screenshots. Never upload a URL.
+    let mut full = encode(&rgb, 88)?;
+    if full.len() > 1_800_000 {
+        full = encode(&rgb.thumbnail(1440, 1440), 78)?;
+    }
+    Ok((full, encode(&rgb.thumbnail(96, 96), 78)?))
 }
+fn paste_image(url: &str, session: u64) -> Res<Value> {
+    const BAD: &str = "A imagem está corrompida ou tem formato incompatível.";
+    let (prefix, encoded) = url.split_once(',').ok_or(BAD)?;
+    let format = match prefix {
+        "data:image/png;base64" => image::ImageFormat::Png,
+        "data:image/jpeg;base64" => image::ImageFormat::Jpeg,
+        "data:image/webp;base64" => image::ImageFormat::WebP,
+        "data:image/gif;base64" => image::ImageFormat::Gif,
+        _ => return Err(BAD.into()),
+    };
+    if encoded.len() > 16 * MIB {
+        return Err("Escolha uma imagem de até 12 MiB.".into());
+    }
+    let bytes = STANDARD.decode(encoded).map_err(|_| BAD)?;
+    let (photo, thumb) = photo(&bytes, format)?;
+    let item = Attachment {
+        name: format!("Clipboard.{}", format.extensions_str()[0]),
+        bytes: bytes.len(),
+        text: String::new(),
+        chars: 0,
+        photo: Some(photo),
+        thumb: Some(thumb),
+    };
+    add_items(vec![item], bytes.len(), session)
+}
+
 fn attach(paths: Vec<PathBuf>, session: u64) -> Res<Value> {
     if paths.len() > 6 {
         return Err(MAX_FILES.into());
@@ -514,7 +545,7 @@ fn attach(paths: Vec<PathBuf>, session: u64) -> Res<Value> {
         let fmt = image::ImageFormat::from_path(&p).ok().filter(|f| {
             matches!(
                 f,
-                image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::WebP
+                image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::WebP | image::ImageFormat::Gif
             )
         });
         let limit = if fmt.is_some() { 12 * MIB } else { 2 * MIB };
@@ -544,6 +575,10 @@ fn attach(paths: Vec<PathBuf>, session: u64) -> Res<Value> {
         }
         items.push(item);
     }
+    add_items(items, total, session)
+}
+
+fn add_items(items: Vec<Attachment>, total: usize, session: u64) -> Res<Value> {
     let mut s = state();
     if session != s.session {
         return Err("A sessão mudou. Selecione os arquivos novamente.".into());
@@ -616,7 +651,8 @@ fn describe(s: &State, meta: &Value) -> Value {
         "mcp":srv.map(|srv|srv.label.as_str()).unwrap_or_default(),
         "ferramentas":srv.map(|srv|srv.tools.iter().map(|t|&t.name).collect::<Vec<_>>()).unwrap_or_default(),
         "suporta":meta["suporta"].as_bool().or_else(||meta["ferramentas"].as_bool()).unwrap_or(true),
-        "visao":meta["visao"].as_bool().unwrap_or(true),"aviso":warning,
+        "visao":meta["visao"].as_bool().unwrap_or(false),"aviso":warning,
+        "bloqueado":budget(&s.attachments, meta).is_err(),
         "raciocinio":meta["raciocinio"]==true,"confirmar_pago":meta["confirmar_pago"]==true,
         "maximo":meta["maximo"].as_u64().unwrap_or(0),"contexto":meta["contexto"].as_u64().unwrap_or(0),
         "miniaturas":s.attachments.iter().map(|a|&a.thumb).collect::<Vec<_>>(),
@@ -1796,8 +1832,17 @@ pub async fn call(app: &tauri::AppHandle, method: &str, args: &[Value]) -> Res<V
             }
             Ok(Value::Null)
         }
-        "anexar" | "escolher_pasta" | "configurar_mcp" | "conectar_navegador" if busy() => {
+        "colar_imagem" | "anexar" | "escolher_pasta" | "configurar_mcp" | "conectar_navegador" if busy() => {
             Ok(json!("Aguarde a operação atual."))
+        }
+        "colar_imagem" => {
+            let url = text(0);
+            if url.len() > 16 * MIB + 64 {
+                return Err("Escolha uma imagem de até 12 MiB.".into());
+            }
+            let value = url.to_owned();
+            tokio::task::spawn_blocking(move || paste_image(&value, session))
+                .await.map_err(|_| FAILED)?
         }
         "anexar" => {
             let Some(files) = rfd::AsyncFileDialog::new().pick_files().await else {
@@ -1851,6 +1896,24 @@ pub async fn call(app: &tauri::AppHandle, method: &str, args: &[Value]) -> Res<V
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn image_payload_preserves_preview_and_respects_capability() {
+        assert!(paste_image("https://example.org/image", 0).is_err());
+        assert!(paste_image("data:text/html;base64,YQ==", 0).is_err());
+        let mut png = Cursor::new(Vec::new());
+        DynamicImage::new_rgb8(50, 35).write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let data = format!("data:image/png;base64,{}", STANDARD.encode(png.into_inner()));
+        let session = state().session;
+        paste_image(&data, session).unwrap();
+        let info = describe(&state(), &json!({"visao":true}));
+        assert_eq!(info["bloqueado"],false);
+        assert!(info["miniaturas"][0].as_str().unwrap().starts_with("data:image/jpeg;base64,"));
+        assert!(prepare("test", false, &json!({"visao":false})).is_err());
+        let request = prepare("test",false,&json!({"visao":true})).unwrap();
+        assert_eq!(request["content"][0]["text"],"test");
+        assert!(request["content"][1]["image_url"]["url"].as_str().unwrap().starts_with("data:image/jpeg;base64,"));
+        assert!(state().attachments.is_empty());
+    }
     #[test]
     fn no_mutating_actions_in_plan() {
         let mut state = State::default();

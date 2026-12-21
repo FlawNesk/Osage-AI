@@ -29,3 +29,25 @@ test('only bounded line segments become SVG paths',()=>{
   assert.deepEqual(valid,[{d:'M1 4L4 8',length:5}]);
   for(const bad of ['<script>',[[[0,0],[1,'x']]],[[[0,0],[244,88]]],[[[0,0],[NaN,44]]]])assert.deepEqual(strokes(bad),[]);
 });
+
+import {advance,boundsFor,display,deliveryPlan,deliveryStep} from '../ui/pet-motion.js';
+test('a throw crosses the seam and bounces at the outside edge',()=>{
+  const pair=[-800,0].map(x=>display({x,y:0,w:800,h:600,scale:1}));
+  const p={x:610,y:220,vx:3500,vy:0,screen:0};
+  const bounds=boundsFor(pair,0,90);
+  for(let i=0;i<6;i++)advance(p,.016,bounds,false);
+  assert.equal(p.screen,1);
+  assert.ok(p.vx>0);
+  for(let i=0;i<20;i++)advance(p,.016,bounds,false);
+  assert.ok(p.vx<0);
+  const card=deliveryPlan(p,pair,90,[266,238]);
+  card.time=card.approach;
+  assert.equal(deliveryStep(card,pair,90,238).screen,0);
+  card.time+=card.duration+.1;
+  assert.equal(deliveryStep(card,pair,90,238).screen,1);
+});
+test('shape renderer accepts closed layers and rejects invalid fills',()=>{
+  const oval={kind:'oval',p:[100,74,25,20],fill:'shade'};
+  assert.equal(strokes([oval])[0].fill,'shade');
+  assert.deepEqual(strokes([{...oval,fill:'url(test)'}]),[]);
+});

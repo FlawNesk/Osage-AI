@@ -49,7 +49,10 @@ document.addEventListener('keydown', event => {
   if(event.key === 'Escape' && !document.querySelector('dialog[open]') && !el('empty').hidden) terminarIntro();
 });
 
-function availability(){el('send').disabled=state!=='ready'||sending||!input.value.trim()}
+function availability(){
+  el('send').disabled=state!=='ready'||sending||projeto.bloqueado()||(!input.value.trim()&&el('anexos').hidden);
+}
+document.addEventListener('osage-attachments',availability);
 function message(user,text){
   terminarIntro();
   el('empty').hidden=true;
@@ -148,7 +151,9 @@ function render(events){
 
 async function send(){
   if(el('send').disabled)return;
-  const value=input.value;sending=true;availability();
+  const value=input.value;
+  const prompt=value.trim()?value:osageLocale.t('Descreva os anexos.');
+  sending=true;availability();
   try{
     if(!agente.validar(value))return;
     if(!fontesChat.id && !projeto.ativo() && el('anexos').hidden){
@@ -160,7 +165,7 @@ async function send(){
     }
     const revision=stateRevision;
     const fontes=fontesChat.id;
-    if(await osage.api.enviar(value,projeto.ativo(),{...agente.opcoes(),fontes})){
+    if(await osage.api.enviar(prompt,projeto.ativo(),{...agente.opcoes(),fontes})){
       if(fontes===fontesChat.id)fontesChat.limpar();
       if(input.value===value)input.value='';
       if(revision===stateRevision)state='busy';

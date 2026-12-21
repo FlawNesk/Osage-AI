@@ -155,7 +155,7 @@ const galeria=(()=>{
       if(item.pago) tags.push('US$ '+item.entrada+' / '+item.saida+' por 1M');
       if(item.contexto) tags.push(compacto.format(item.contexto)+' de contexto');
       if(item===automatico) tags.push('Roteamento gratuito');
-      else {tags.push(item.ferramentas?'Projeto':'Chat');if(item.visao) tags.push('Visão');}
+      else {tags.push(item.ferramentas?'Projeto':'Chat');tags.push(item.visao?'Visão':'Só texto');}
       b.append(elemento('span','gal-info',tags.join('  ·  ')));
       if(atual===valor(item)) {
         b.setAttribute('aria-current','true');

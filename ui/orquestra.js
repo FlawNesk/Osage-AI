@@ -273,8 +273,8 @@
   }
   function natural(){
     cancelAnimationFrame(quadro);quadro=tempoTela=0;
-    ritmo=new RitmoOrquestra();
     if(emRepouso) return;
+    ritmo=new RitmoOrquestra();
     emRepouso=true;
     cidade.classList.remove('com-som');
     saltarRetrato();
@@ -324,10 +324,13 @@
     else if(carga<.12) passoFundo=31;
     if(tempoTela<passoFundo) return;
     for(let i=0;i<barras.length;i++) barras[i]=transicao(barras[i],ativo?dados.barras[i]:0,25,ativo?90:46,tempoTela);
-    chover(tempoTela);
-    luz.style.opacity=String(energia*.22+acento*.20+ritmo.voo*.2);
+    if(!document.body.classList.contains('wall-on')&&document.body.dataset.safe!=='true'){
+      chover(tempoTela);
+      luz.style.opacity=String(energia*.22+acento*.20+ritmo.voo*.2);
+      if(document.body.dataset.cidade!=='false')
+        for(const lampada of lampadas) lampada.style.opacity=String(.55+acento*.45);
+    }
     foco.style.setProperty('--pulso-musical',(.12+acento*.50+frase*.15).toFixed(2));
-    for(const lampada of lampadas) lampada.style.opacity=String(.55+acento*.45);
     if(logo) logo.style.rotate=(gesto*8).toFixed(1)+'deg';
     for(let i=0;i<5;i++) icone.children[i].style.scale='1 '+(.33+1.04*bandas[i%3]).toFixed(2);
     espectro(tempoTela);
@@ -386,7 +389,7 @@
   function mostrar(d,viagem=0){
     const agora=performance.now();
     dados=d;
-    ritmo.receber(d,agora,viagem);
+    if(!document.hidden&&!parado()) ritmo.receber(d,agora,viagem);
     ativar(['iniciando','som','silencio'].includes(d.estado));
     if(d.estado==='erro') erro.hidden=false;
     if(d.estado==='som') ultimoSom=agora;
@@ -394,8 +397,10 @@
     if(ligada) quadroAtual();
   }
   function programar(id){
-    if(ligada&&id===versao&&!document.hidden)
-      consulta=setTimeout(()=>consultar(id),dados.estado==='silencio'&&performance.now()-ultimoSom>1600?62:24);
+    if(!ligada||id!==versao||document.hidden) return;
+    const silencio=dados.estado==='silencio'&&performance.now()-ultimoSom>1600;
+    // With motion disabled only the status label needs updates.
+    consulta=setTimeout(()=>consultar(id),parado()?500:silencio?96:24);
   }
   function falha(){
     mostrar({estado:'erro',mensagem:'Não foi possível acessar o som. Tente ligar a Orquestra de novo.'});

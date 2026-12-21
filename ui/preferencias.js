@@ -1,7 +1,8 @@
 // Provider routes, distinct from the similarly named OpenRouter catalog entries.
 const nvidiaDireta = [
-  {rota:'super',nome:'Nemotron 3.5 Super',id:'nvidia/nemotron-3.5-super-vl-120b-a12b',visao:true,ferramentas:true},
-  {rota:'ultra',nome:'Nemotron 3 Ultra',id:'nvidia/nemotron-3-ultra-550b-a55b'}
+  {rota:'super',nome:'Nemotron 3.5 Super VL',id:'nvidia/nemotron-3.5-super-vl-120b-a12b',visao:true,ferramentas:true},
+  {rota:'ultra',nome:'Nemotron 3 Ultra',id:'nvidia/nemotron-3-ultra-550b-a55b',visao:false,ferramentas:true},
+  {rota:'omni',nome:'Nemotron 3 Nano Omni',id:'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',visao:true,ferramentas:true}
 ];
 const modeloNvidia = id => nvidiaDireta.find(item=>item.rota===id);
 function acessoModelos(chaves){
@@ -334,7 +335,7 @@ const painel = (() => {
   campo('volume').oninput = e => {buscar('#nivel').textContent=e.target.value+'%';};
   const nvChave=buscar('#key-nvidia'), nvModelos=buscar('#nv-modelos');
   const nvUsar=buscar('#nv-usar'), nvStatus=buscar('#nv-status');
-  for(const item of nvidiaDireta)nvModelos.add(new Option(item.nome,item.rota));
+  for(const item of nvidiaDireta)nvModelos.add(new Option(item.nome+' · '+osageLocale.t(item.visao?'Visão':'Só texto'),item.rota));
   function modeloAtual(){
     return document.querySelector('#provedor')?.value || document.body.dataset.provedor;
   }

@@ -1,7 +1,7 @@
-import {seat,destination,pushDistance,initiative} from './pet-desktop.js';
+import {seat,destination,pushDistance,initiative,platforms,seatAt,dropTarget} from './pet-desktop.js';
 import {strokes,trace,errorLabel,label} from './pet-ideas.js';
 import {t, themes} from './pet-shared.js';
-import {clamp, throwSpeed, advance, layout} from './pet-motion.js';
+import {clamp, throwSpeed, advance, layout,display,boundsFor,walkTarget,deliveryPlan,deliveryStep} from './pet-motion.js';
 import {sketch} from './pet-sketch.js';
 
 const $ = id => document.getElementById(id);
@@ -9,7 +9,8 @@ const call = (method,...args) => window.__TAURI__.core.invoke('call',{method,arg
 const local = key => t(state?.lang || 'en',key);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const plush=$('plush'), card=$('card'), message=$('message'), historyBox=$('history');
-const p={x:0,y:0,vx:0,vy:0};
+let screens=[],ledges=[],delivery=null;
+const p={screen:0,x:0,y:0,vx:0,vy:0};
 const panels={
   none:[0,0], chat:[344,316,'#182b3f'], bubble:[286,104,'#e7f3fc'], paper:[266,238,'#fff9ed']
 };
@@ -42,7 +43,11 @@ async function flush(){
     while(pendingFrame){
       const frame=pendingFrame;
       pendingFrame=null;
-      await call('pet_frame',...frame);
+      const next=await call('pet_frame',...frame);
+      if(next && next.versao>=state.versao){
+        state=next;
+        ledges=[];
+      }
     }
   }catch{
     lastFrame='';
@@ -53,7 +58,8 @@ async function flush(){
 function paint(){
   const size=state.config.size;
   const [w,h,color]=panels[mode];
-  const box=layout(p,area,size,[w,h],state.stage);
+  const box=layout(p,area,size,[w,h],state.stage,!!delivery);
+  box.frame.push(p.screen,state.topology);
   const place=(node,x,y,width,height)=>Object.assign(node.style,{
     left:x+'px',top:y+'px',width:width+'px',height:height+'px'
   });
@@ -73,14 +79,20 @@ function paint(){
   }
 }
 
+function setScreen(index){
+  p.screen=index;
+  area=screens[index];
+  bounds=boundsFor(screens,index,state.config.size,state.stage);
+}
 function apply(data,reset=false){
   if(!data?.area || (state && data.versao<state.versao))return;
   const before=state;
   const onFloor=!before || p.y>=bounds.floor-1;
   state=data;
-  area=data.stage?{width:Math.min(352,data.area.width),height:Math.min(480,data.area.height)}:data.area;
+  screens=data.stage?[display({x:0,y:0,w:Math.min(352,data.area.width),h:Math.min(480,data.area.height),scale:1})]:data.screens.map(display);
   const size=state.config.size;
-  bounds={right:area.width-size,floor:area.height-size,top:data.stage?24:0};
+  setScreen(data.stage?0:data.screen);
+  if(reset||data.pausa||!data.config.perch){ledges=[];delivery=null;}
   if(reset||data.pausa||state.config.size!==before?.config.size||!state.config.perch&&perched){land();perched=null;}
   if(reset || !before){
     p.x=Math.max(0,bounds.right-104);
@@ -108,18 +120,37 @@ function apply(data,reset=false){
 }
 
 function wake(){
-  if(anim || drag || perched || state.pausa || mode!=='none')return;
+  if(anim || drag || state.pausa || (!delivery && (perched || mode!=='none')))return;
+  if(delivery){anim=requestAnimationFrame(step);return;}
   if(!flight&&!p.vx&&!p.vy&&(!state.config.gravity||p.y===bounds.floor))return;
   lastTime=performance.now();
   anim=requestAnimationFrame(step);
 }
 function step(now){
   anim=0;
-  if(drag || state.pausa || mode!=='none'||perched)return;
+  const dt=clamp((now-lastTime)/1000,.001,.05);
+  lastTime=now;
+  if(drag||state.pausa)return;
+  if(delivery){
+    delivery.time+=dt;
+    const q=deliveryStep(delivery,screens,state.config.size,panels.paper[1]);
+    setScreen(q.screen);p.x=q.x;p.y=q.y;
+    if(q.carrying && mode!=='paper')show('paper',32000);
+    if(q.done)delivery=null;
+    paint();wake();return;
+  }
+  if(mode!=='none'||perched)return;
   if(flight){
-    flight.time+=clamp((now-lastTime)/1000,.001,.05);
-    const {time,x,y,toX,toY,apex,rise,glide}=flight;
+    flight.time+=dt;
+    const {time,x,y,toX,toY,apex,rise,glide,place}=flight;
     const t=Math.min(1,time/(rise+glide));
+    if(flight.walk){
+      p.vx=(toX-x)/(rise+glide);
+      const impact=advance(p,dt,bounds,false);
+      if(p.screen!==screens.indexOf(area))setScreen(p.screen);
+      if(impact||t>=1){p.vx=0;land();}
+      paint();wake();return;
+    }
     p.x=x+(toX-x)*(.5-.5*Math.cos(t*Math.PI));
     if(time<rise){
       const f=time/rise;
@@ -130,10 +161,12 @@ function step(now){
       p.y=apex+(toY-apex)*(f-Math.sin(f*2*Math.PI)/(2*Math.PI)*.58);
       p.x=clamp(p.x+Math.sin(f*Math.PI*3)*Math.sin(f*Math.PI)*22,0,bounds.right);
     }
-    if(t>=1){p.y=toY;perched=flight.place;land();if(perched)setTimeout(bump,950)}
+    if(t>=1){p.y=toY;perched=flight.place;land();if(perched)setTimeout(()=>bump(place),500)}
     paint();wake();return;
   }
-  const impact=advance(p,clamp((now-lastTime)/1000,.001,.05),bounds,state.config.gravity);
+  const impact=advance(p,dt,bounds,state.config.gravity,ledges);
+  if(p.screen!==screens.indexOf(area))setScreen(p.screen);
+  if(p.landed){perched=seatAt(p.landed,p.x);p.landed=null;}
   if(impact && !reduced.matches){
     $('body').animate([{scale:'1 1'},{scale:'1.09 .88'},{scale:'1 1'}],{duration:170});
   }
@@ -141,7 +174,7 @@ function step(now){
   wake();
 }
 function land(){
-  flight=null;delete plush.dataset.air;
+  flight=null;delete plush.dataset.air;delete plush.dataset.walk;
 }
 function fly(place=null){
   if(state.pausa||drag)return;
@@ -151,17 +184,36 @@ function fly(place=null){
   const toX=place?.x??clamp(p.x+direction*(170+Math.random()*310),0,bounds.right);
   const toY=place?.y??bounds.floor;
   p.vx=p.vy=0;
-  if(reduced.matches){p.x=toX;p.y=toY;land();perched=place;paint();return}
+  if(reduced.matches){p.x=toX;p.y=toY;land();perched=place;paint();if(place?.manualPush)bump(place);return}
   const apex=Math.max(bounds.top,Math.min(toY,p.y)-Math.min(bounds.floor*.48,140+Math.random()*180));
   flight={time:0,x:p.x,y:p.y,toX,toY,place,apex,rise:.78+Math.abs(p.y-apex)/640,glide:1.1+(toY-apex)/310};
   plush.dataset.air='rise';
   wake();
 }
-async function visit(manual=false){
+async function surfaces(){
+  const index=p.screen;
+  const list=await call('pet_surfaces',index,state.topology);
+  if(index!==p.screen||!state.config.perch)return [];
+  ledges=platforms(list,area,state.config.size,index);
+  return list;
+}
+function walk(){
+  const target=walkTarget(p.x,0,bounds.right);
+  const side=target>p.x?1:-1;
+  const cross=screens.some(s=>s!==area&&(side>0?s.left===area.right:s.right===area.left)
+    && area.y+area.h<=s.y+s.h&&area.y+area.h>=s.y+state.config.size*s.scale);
+  const toX=cross&&Math.random()<.35?(side>0?bounds.right+200:-200):target;
+  flight={walk:true,time:0,x:p.x,toX,rise:Math.abs(toX-p.x)/166,glide:.1};
+  plush.dataset.walk='yes';wake();
+}
+async function visit(manual=false,push=false){
   const usable=state.windows&&state.config.perch&&!state.stage;
-  const choices=usable?await call('pet_surfaces').catch(()=>[]):[];
+  const choices=usable?await surfaces().catch(()=>[]):[];
   if(state.pausa||drag||(!manual&&(mode!=='none'||busy||anim||!state.config.andar)))return;
-  const target=destination(choices,area,state.config.size,perched?.id);
+  const target=destination(push?choices.filter(x=>x.movable):choices,area,state.config.size,perched?.id);
+  if(push&&!target){speak(local('noWindow'));return;}
+  if(!manual&&!perched&&p.y>=bounds.floor-1&&Math.random()<(target?.36:.75)){walk();return;}
+  if(target)target.manualPush=push;
   fly(target||null);
 }
 async function followWindow(){
@@ -169,7 +221,7 @@ async function followWindow(){
   const place=perched;
   tracking=true;
   try{
-    const list=await call('pet_surfaces');
+    const list=await surfaces();
     if(drag||perched!==place||state.pausa)return;
     const next=seat(list.find(it=>it.id===place.id),area,state.config.size,place.fraction);
     if(!next){perched=null;if(mode==='none')fly();return}
@@ -177,11 +229,19 @@ async function followWindow(){
     if(p.x!==next.x||p.y!==next.y){p.x=next.x;p.y=next.y;paint()}
   }catch{perched=null;wake()}finally{tracking=false}
 }
-async function bump(){
-  if(state.nudge&&perched&&mode==='none'&&!drag&&!state.pausa&&Math.random()<.45){
+async function bump(place){
+  if(state.nudge&&perched?.id===place.id&&mode==='none'&&!drag&&!state.pausa&&(place.manualPush||Math.random()<.45)){
     const shift=pushDistance(perched,area.width);
-    if(shift)await call('pet_nudge',perched.id,shift).then(followWindow).catch(()=>{});
+    const moved=shift&&await call('pet_nudge',perched.id,shift,state.versao).catch(()=>0);
+    if(place.manualPush&&!moved)speak(local('noWindow'));
+    else followWindow();
   }
+}
+function deliver(){
+  if(reduced.matches||state.stage||state.pausa){show('paper',32000);return;}
+  show('none');land();perched=null;p.vx=p.vy=0;
+  delivery=deliveryPlan(p,screens,state.config.size,panels.paper);
+  lastTime=performance.now();wake();
 }
 function paintIdea(idea){
   const paths=strokes(idea.lines);
@@ -189,7 +249,7 @@ function paintIdea(idea){
   artwork=idea;theme=null;
   $('caption').textContent=idea.text;
   $('caption').title=idea.text;
-  show('paper',32000);
+  deliver();
   trace($('drawing'),paths,reduced.matches);
 }
 function onIdea(idea){
@@ -223,9 +283,9 @@ function schedule(){
   if(state.config.andar&&!reduced.matches){
     const wander=()=>{
       visit().catch(()=>{});
-      roamTimer=setTimeout(wander,13500+Math.random()*17000);
+      roamTimer=setTimeout(wander,4400+Math.random()*4600);
     };
-    roamTimer=setTimeout(wander,9500+Math.random()*6500);
+    roamTimer=setTimeout(wander,1200+Math.random()*1700);
   }
   if(state.config.ritmo!=='quieta'){
     const next=()=>{
@@ -240,6 +300,7 @@ function schedule(){
 
 function show(next,ttl=0){
   clearTimeout(hideTimer);
+  if(next!=='paper')delivery=null;
   if(mode==='paper' && next!=='paper')$('drawing').replaceChildren();
   mode=next;
   card.hidden=next==='none';
@@ -252,7 +313,7 @@ function show(next,ttl=0){
 function draw(key){
   theme=themes.includes(key)&&key!=='surprise'?key:random(themes.filter(k=>k!=='surprise' && k!==theme));
   $('caption').title='';$('caption').textContent=local(theme);
-  show('paper',23000);
+  deliver();
   sketch($('drawing'),theme,reduced.matches);
 }
 function speak(text,ttl=14000){
@@ -356,7 +417,10 @@ window.oncontextmenu=e=>{e.preventDefault();if(mode==='none')openChat();else dis
 plush.onclick=e=>{if(!e.detail)openChat();};
 plush.onpointerdown=e=>{
   if(e.button!==0 || drag || !state)return;
-  land();plush.setPointerCapture(e.pointerId);
+  delivery=null;land();
+  if(state.windows&&state.config.perch)surfaces().catch(()=>{});
+  if(state.nudge)call('pet_stop_nudge').catch(()=>{});
+  plush.setPointerCapture(e.pointerId);
   p.vx=p.vy=0;
   drag={id:e.pointerId,startX:e.screenX,startY:e.screenY,x:p.x,y:p.y,moved:false,points:[]};
   sample(e);
@@ -380,7 +444,11 @@ plush.onpointerup=e=>{
   const {points,moved}=drag;
   drag=null;
   if(!moved){if(mode==='chat')dismiss();else openChat();return;}
-  if(!state.pausa)[p.vx,p.vy]=throwSpeed(points,performance.now());
+  if(!state.pausa)[p.vx,p.vy]=throwSpeed(points,performance.now(),area.scale);
+  const edge=dropTarget(ledges,p);
+  if(edge&&state.config.perch&&Math.hypot(p.vx,p.vy)<220){
+    perched=seatAt(edge,p.x);p.vx=p.vy=0;p.y=edge.y;paint();
+  }
   wake();
 };
 plush.onlostpointercapture=()=>{if(drag){drag=null;wake();}};
@@ -388,7 +456,7 @@ plush.onlostpointercapture=()=>{if(drag){drag=null;wake();}};
 function control({state:data,action,theme}){
   if(!data?.ativo)return;
   apply(data,action==='monitor');
-  if(action==='visitar')visit(true);
+  if(action==='visitar'||action==='push')visit(true,action==='push');
   if(action==='rabiscar')draw(theme);
   if(action==='demonstrar')spin();
   if(action==='puxar')surprise(false,true);
@@ -413,10 +481,10 @@ async function init(){
   reduced.addEventListener('change',schedule);
   // Re-evaluate work area and scale after display changes. No global input polling.
   setInterval(async()=>{
-    if(drag)return;
+    if(drag||anim||moving)return;
     const data=await call('pet_screen').catch(()=>null);
     if(data && (data.versao!==state.versao || data.area.width!==state.area.width ||
-        data.area.height!==state.area.height || data.scale!==state.scale))apply(data,true);
+        data.area.height!==state.area.height || data.topology!==state.topology))apply(data,true);
   },10000);
 }
 init().catch(()=>call('pet_close').catch(()=>{}));

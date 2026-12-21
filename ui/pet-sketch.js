@@ -34,15 +34,25 @@ const ink={
 
 export function sketch(svg,theme,reduced){
   const paths=Object.hasOwn(ink,theme)?ink[theme]:ink.cat;
+  trace(svg,paths.map(d=>({d})),reduced,true);
+}
+
+export function trace(svg,paths,reduced,stars=false){
+  const colors={paper:'#fff9ed',ink:'#222',shade:'#bbb8b4',accent:'#d48657'};
   const node=name=>document.createElementNS('http://www.w3.org/2000/svg',name);
   svg.replaceChildren();
   let delay=0;
   const tip=node('circle');
   tip.setAttribute('r',3.5);
   const timeline=[];
-  for(const [i,d] of [...paths,star,star].entries()){
+  const layers=stars?[...paths,{d:star},{d:star}]:paths;
+  for(const [i,layer] of layers.entries()){
     const path=node('path');
-    path.setAttribute('d',d);
+    path.setAttribute('d',layer.d);
+    if(layer.width)path.style.strokeWidth=layer.width;
+    if(layer.dot)path.style.stroke='none';
+    const fill=colors[layer.fill]||'none';
+    path.style.fill=reduced?fill:'none';
     const offset=i===paths.length?[18,49]:i>paths.length?[178,113]:[0,0];
     if(i>=paths.length)path.setAttribute('transform','translate('+offset.join(' ')+')');
     svg.append(path);
@@ -50,8 +60,8 @@ export function sketch(svg,theme,reduced){
     if(reduced)continue;
     path.style.strokeDasharray=length+' '+length;
     path.style.strokeDashoffset=length;
-    const duration=length*3.7;
-    timeline.push({path,length,delay,duration,offset});
+    const duration=stars?length*3.7:Math.min(520,Math.max(45,length*1.65));
+    timeline.push({path,length,delay,duration,offset,fill});
     delay+=duration+80;
   }
   if(reduced)return;
@@ -68,7 +78,7 @@ export function sketch(svg,theme,reduced){
     const p=path.getPointAtLength(distance);
     tip.setAttribute('cx',p.x+offset[0]);
     tip.setAttribute('cy',p.y+offset[1]);
-    if(distance>=length)frame++;
+    if(distance>=length){path.style.fill=segment.fill;frame++;}
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

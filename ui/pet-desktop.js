@@ -8,8 +8,42 @@ export function seat(surface, area, size, fraction){
   if(![x,y,w,h].every(Number.isFinite) || h<=0 || y<size || y>=area.height)return null;
   const left=Math.max(0,x), right=Math.min(area.width,x+w);
   if(right-left<size)return null;
-  return {id,x:left+(right-left-size)*fraction,y:y-size,fraction,
-    movable:movable===true,left:x,right:x+w};
+  const min=left,max=right-size;
+  fraction=clamp(fraction,0,1);
+  return {id,min,max,x:min+(max-min)*fraction,y:y-size,fraction,
+    movable:movable===true,left:surface.left??x,right:surface.right??(x+w)};
+}
+
+// A foreground window may split one ledge in two. Track the original
+// segment by proximity and use the live fraction as the window resizes.
+export function reseat(places,previous){
+  let best=null, distance=Infinity;
+  for(const place of places){
+    if(place.id!==previous.id)continue;
+    const x=place.min+(place.max-place.min)*previous.fraction;
+    const delta=Math.abs(x-previous.x);
+    if(delta<distance){
+      best={...place,x,fraction:previous.fraction};
+      distance=delta;
+    }
+  }
+  return best;
+}
+
+export function seatAt(place,x){
+  x=clamp(x,place.min,place.max);
+  const fraction=place.max===place.min?.5:(x-place.min)/(place.max-place.min);
+  return {...place,x,fraction};
+}
+
+export function platforms(surfaces,area,size,screen){
+  return surfaces.map(s=>seat(s,area,size,.5)).filter(Boolean)
+    .map(s=>({...s,screen,feet:area.y+(s.y+size)*area.scale}))
+    .sort((a,b)=>a.y-b.y);
+}
+
+export function dropTarget(places,p,margin=18){
+  return places.find(s=>s.screen===p.screen && p.x>=s.min && p.x<=s.max && Math.abs(s.y-p.y)<=margin);
 }
 
 export function destination(surfaces,area,size,current){

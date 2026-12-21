@@ -218,7 +218,9 @@ async fn run(
     for step in 0..=rounds {
         let mut data = json!({"model":model,"messages":messages,"stream":true,"max_tokens":max});
         if nvidia {
-            data["chat_template_kwargs"] = json!({"enable_thinking":false});
+            if id != "omni" {
+                data["chat_template_kwargs"] = json!({"enable_thinking":false});
+            }
             notify(app, "nv_wait", json!(180))
         } else {
             data["stream_options"] = json!({"include_usage":true});

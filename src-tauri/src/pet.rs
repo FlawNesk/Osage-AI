@@ -1,5 +1,5 @@
-//! The companion owns exactly one local webview. All coordinates are relative
-//! to the selected display's work area, in logical pixels.
+//! A single small webview moves between native work areas. Frames carry a
+//! display index and topology revision, never a caller-provided desktop origin.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::fs;
@@ -38,7 +38,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             andar: true,
-            perch: true,
+            perch: false,
             ai: false,
             gravity: true,
             mirror: false,
@@ -70,10 +70,42 @@ struct Session {
     last_idea: Option<std::time::Instant>,
     last_push: Option<std::time::Instant>,
     revision: u64,
-    monitor: Option<Monitor>,
-    multiple: bool,
+    screens: Vec<Monitor>,
+    screen: usize,
+    topology: u64,
+    motion: tokio::sync::watch::Sender<u64>,
     size: Option<PhysicalSize<u32>>,
     listening: bool,
+}
+
+fn same_display(a: &Monitor, b: &Monitor) -> bool {
+    a.name() == b.name()
+        && a.position() == b.position()
+        && a.size() == b.size()
+        && a.scale_factor() == b.scale_factor()
+        && a.work_area().position == b.work_area().position
+        && a.work_area().size == b.work_area().size
+}
+
+fn geometry(m: &Monitor) -> Value {
+    let work = m.work_area();
+    let pos = m.position();
+    json!({
+        "scale":m.scale_factor(), "x":work.position.x, "y":work.position.y,
+        "w":work.size.width, "h":work.size.height, "left":pos.x, "top":pos.y,
+        "right":i64::from(pos.x)+i64::from(m.size().width),
+        "bottom":i64::from(pos.y)+i64::from(m.size().height)
+    })
+}
+
+// Permit a partial frame across a seam, keeping its center on the selected
+// physical monitor. Ordinary resting positions are inside the work area.
+fn frame_axis(origin: i32, offset: f64, start: i32, span: u32, length: u32) -> i32 {
+    let half = f64::from(length) / 2.0;
+    let low = f64::from(start) - half;
+    (f64::from(origin) + offset)
+        .clamp(low, low + f64::from(span))
+        .round() as i32
 }
 
 impl Session {
@@ -94,15 +126,17 @@ impl Session {
             last_idea: None,
             last_push: None,
             revision: 0,
-            monitor: None,
-            multiple: false,
+            screens: Vec::new(),
+            screen: 0,
+            topology: 0,
+            motion: tokio::sync::watch::channel(0).0,
             size: None,
             listening: false,
         }
     }
 
     fn snapshot(&self, active: bool) -> Value {
-        let area = self.monitor.as_ref().map(|screen| {
+        let area = self.screens.get(self.screen).map(|screen| {
             let size = screen
                 .work_area()
                 .size
@@ -112,38 +146,37 @@ impl Session {
         json!({
             "ativo":active, "pausa":active && self.paused, "versao":self.revision,
             "config":self.settings, "lang":self.lang, "area":area,
-            "multiple":self.multiple, "stage":wayland(),
+            "multiple":self.screens.len()>1, "stage":wayland(),
+            "screens":self.screens.iter().map(geometry).collect::<Vec<_>>(),
+            "screen":self.screen, "topology":self.topology,
             "windows":cfg!(windows), "vision":self.vision && active, "nudge":self.nudge && active
         })
     }
 
     fn display(&mut self, window: &WebviewWindow, next: bool) -> Result<(), String> {
-        let screens = window.available_monitors().map_err(|_| "display")?;
-        self.multiple = screens.len() > 1;
-        let selected = self
-            .monitor
-            .as_ref()
-            .and_then(|old| screens.iter().position(|s| s.position() == old.position()));
-        let monitor = selected
-            .and_then(|i| {
-                screens
-                    .get((i + usize::from(next)) % screens.len())
-                    .cloned()
-            })
-            .or_else(|| window.current_monitor().ok().flatten())
-            .or_else(|| window.primary_monitor().ok().flatten())
-            .or_else(|| screens.first().cloned())
-            .ok_or("display")?;
-        if self
-            .monitor
-            .as_ref()
-            .map(|s| (s.position(), s.scale_factor()))
-            != Some((monitor.position(), monitor.scale_factor()))
-        {
-            self.size = None;
-            self.revoke();
+        let mut screens = window.available_monitors().map_err(|_| "display")?;
+        screens.retain(|m| m.work_area().size.width > 0 && m.work_area().size.height > 0
+            && m.scale_factor().is_finite() && m.scale_factor() > 0.0);
+        screens.sort_by_key(|m| (m.position().x, m.position().y));
+        if screens.is_empty() {
+            return Err("display".into());
         }
-        self.monitor = Some(monitor);
+        let changed = screens.len() != self.screens.len()
+            || !screens.iter().zip(&self.screens).all(|(a,b)| same_display(a,b));
+        if !changed && !next {
+            return Ok(());
+        }
+        let selected = self.screens.get(self.screen).cloned()
+            .or_else(|| window.current_monitor().ok().flatten())
+            .or_else(|| window.primary_monitor().ok().flatten());
+        let index = selected.and_then(|old| screens.iter().position(|s| {
+            s.position() == old.position() && s.name() == old.name()
+        })).unwrap_or(0);
+        self.revoke();
+        self.screen = (index + usize::from(next)) % screens.len();
+        self.screens = screens;
+        self.topology += 1;
+        self.revision += 1;
         Ok(())
     }
 
@@ -161,7 +194,7 @@ impl Session {
             .map_err(|_| "events")?;
             self.listening = true;
         }
-        self.monitor = None;
+        self.screens.clear();
         if let Some(main) = app.get_webview_window("main") {
             self.display(&main, false)?;
         }
@@ -208,8 +241,17 @@ impl Session {
 
     // Only a small rectangle belonging to this webview may move. The native
     // window contracts around the sprite so idle transparency won't eat clicks.
-    fn frame(&mut self, window: &WebviewWindow, args: &[Value]) -> Result<Value, String> {
-        let screen = self.monitor.as_ref().ok_or("display")?;
+    fn frame(&mut self, window: &WebviewWindow, args: &[Value]) -> Result<bool, String> {
+        if args.get(5).and_then(Value::as_u64) != Some(self.topology) {
+            return Err("display".into());
+        }
+        let index = args.get(4).and_then(Value::as_u64)
+            .and_then(|v| usize::try_from(v).ok()).ok_or("display")?;
+        let switched = index != self.screen;
+        if switched && (wayland() || self.paused) {
+            return Err("display".into());
+        }
+        let screen = self.screens.get(index).ok_or("display")?;
         let work = screen.work_area();
         let scale = screen.scale_factor();
         let value = |i: usize| args.get(i).and_then(Value::as_f64).ok_or("frame");
@@ -220,26 +262,31 @@ impl Session {
             length(value(2)?, 360.0, work.size.width),
             length(value(3)?, 480.0, work.size.height),
         );
+        let x = frame_axis(work.position.x, value(0)? * scale, screen.position().x,
+            screen.size().width, size.width);
+        let y = frame_axis(work.position.y, value(1)? * scale, screen.position().y,
+            screen.size().height, size.height);
         let initial = self.size.is_none();
-        if self.size != Some(size) {
-            window.set_size(size).map_err(|_| "resize")?;
+        if switched {
+            // Hold SESSION through revocation and the native move. No request
+            // can observe a new capture target with the old monitor's grant.
+            self.revoke();
         }
         if !wayland() {
-            let offset = |n: f64, max: u32| (n * scale).round().clamp(0.0, max as f64) as i32;
-            let x = offset(value(0)?, work.size.width - size.width);
-            let y = offset(value(1)?, work.size.height - size.height);
-            window
-                .set_position(PhysicalPosition::new(
-                    work.position.x.saturating_add(x),
-                    work.position.y.saturating_add(y),
-                ))
-                .map_err(|_| "move")?;
+            window.set_position(PhysicalPosition::new(x, y)).map_err(|_| "move")?;
+        }
+        if switched || self.size != Some(size) {
+            window.set_size(size).map_err(|_| "resize")?;
+        }
+        if switched {
+            self.screen = index;
+            self.revision += 1;
         }
         if initial {
             window.show().map_err(|_| "window")?;
         }
         self.size = Some(size);
-        Ok(Value::Null)
+        Ok(switched)
     }
 
     fn configure(&mut self, app: &AppHandle, options: &Value) -> Result<(), String> {
@@ -267,6 +314,7 @@ impl Session {
             self.permit.send_modify(|v| *v = v.wrapping_add(1));
         }
         if !updated.perch {
+            self.stop_motion();
             self.nudge = false;
         }
         self.settings = updated;
@@ -292,20 +340,28 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
         drop(session);
         return reflect(app, kind, text, true).await;
     }
+    if method == "pet_stop_nudge" {
+        pet.stop_motion();
+        return Ok(Value::Null);
+    }
     if matches!(method, "pet_nudge" | "pet_surfaces") {
         if pet.paused || !pet.settings.perch || wayland() {
             return Ok(json!([]));
         }
-        let m = pet.monitor.clone().ok_or("display")?;
+        let m = pet.screens.get(pet.screen).cloned().ok_or("display")?;
         if method == "pet_surfaces" {
+            if first.as_u64() != Some(pet.screen as u64) || data.as_u64() != Some(pet.topology) {
+                return Err("display".into());
+            }
+            let size = pet.settings.size;
             drop(session);
             return tauri::async_runtime::spawn_blocking(move || {
-                crate::windows_desktop::surfaces(&m)
+                crate::windows_desktop::surfaces(&m,size)
             })
             .await
             .map_err(|_| "display".into());
         }
-        if !pet.nudge || pet.last_push.is_some_and(|t| t.elapsed().as_secs() < 8) {
+        if !pet.nudge || args.get(2).and_then(Value::as_u64) != Some(pet.revision) || pet.last_push.is_some_and(|t| t.elapsed().as_secs() < 8) {
             return Ok(json!(0));
         }
         let id = first.as_str().ok_or("option")?.to_owned();
@@ -315,8 +371,11 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
             .ok_or("option")?
             .clamp(-140., 140.);
         pet.last_push = Some(std::time::Instant::now());
+        let cancel = pet.motion.subscribe();
+        let size = pet.settings.size;
+        drop(session);
         return tauri::async_runtime::spawn_blocking(move || {
-            json!(crate::windows_desktop::nudge(&m, &id, dx))
+            json!(crate::windows_desktop::nudge(&m, &id, dx, size, cancel))
         })
         .await
         .map_err(|_| "display".into());
@@ -324,16 +383,28 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
     let action = match method {
         "acionar_alive" => first.as_str().unwrap_or("estado"),
         "pet_ready" => {
-            if pet.monitor.is_none() {
+            if pet.screens.is_empty() {
                 pet.display(window.as_ref().ok_or("closed")?, false)?;
             }
             return Ok(pet.snapshot(true));
         }
         "pet_screen" => {
+            let previous = pet.topology;
             pet.display(window.as_ref().ok_or("closed")?, false)?;
-            return Ok(pet.snapshot(true));
+            let snapshot = pet.snapshot(true);
+            if previous != pet.topology {
+                app.state::<crate::App>().push("alive", snapshot.clone());
+            }
+            return Ok(snapshot);
         }
-        "pet_frame" => return pet.frame(window.as_ref().ok_or("closed")?, args),
+        "pet_frame" => {
+            if pet.frame(window.as_ref().ok_or("closed")?, args)? {
+                let snapshot = pet.snapshot(true);
+                app.state::<crate::App>().push("alive", snapshot.clone());
+                return Ok(snapshot);
+            }
+            return Ok(Value::Null);
+        }
         "pet_drag" if wayland() => {
             window
                 .as_ref()
@@ -385,6 +456,7 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
                     pet.permit.send_modify(|v| *v = v.wrapping_add(1));
                 }
             } else {
+                pet.stop_motion();
                 pet.nudge = enable && pet.settings.perch;
             }
         }
@@ -398,6 +470,9 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
         }
         "ajustar" => pet.configure(app, data)?,
         "monitor" if !wayland() => pet.display(window.as_ref().ok_or("closed")?, true)?,
+        "push" if from_main && cfg!(windows) && active && !pet.paused
+            && pet.settings.perch && pet.nudge => {}
+        "push" => return Err("permission".into()),
         "visitar" | "demonstrar" | "puxar" | "rabiscar" if active => {}
         "responder" => {
             let value = if from_main { &data["texto"] } else { first };
@@ -440,7 +515,11 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
 // Grants expire as soon as the companion closes, pauses or changes display.
 // They never enter pet.json. Keep the last picture tied to the active chat.
 impl Session {
+    fn stop_motion(&self) {
+        self.motion.send_modify(|v| *v = v.wrapping_add(1));
+    }
     fn revoke(&mut self) {
+        self.stop_motion();
         self.vision = false;
         self.nudge = false;
         self.permit.send_modify(|v| *v = v.wrapping_add(1));
@@ -497,7 +576,7 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
         if kind == "edit" && previous.is_none() {
             return Err("drawing".into());
         }
-        (pet.monitor.clone(), previous, pet.permit.subscribe())
+        (pet.screens.get(pet.screen).cloned(), previous, pet.permit.subscribe())
     };
     if s.busy.swap(true, Ordering::AcqRel) {
         return Err("busy".into());
@@ -512,6 +591,7 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
     let mut stop = s.stop.subscribe();
     crate::chat::notify(app, "state", json!("busy"));
     let _ = app.emit_to(LABEL, "pet-thinking", see);
+    let grant = *revoked.borrow();
     let work = async {
         if !auto {
             s.sessions.lock().unwrap().begin(&s, &model, text)?;
@@ -533,7 +613,8 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
         let caption = idea["text"].as_str().ok_or("failed")?;
         let mut session = SESSION.lock().await;
         let pet = session.as_mut().ok_or("permission")?;
-        if pet.paused
+        if grant != *pet.permit.borrow()
+            || pet.paused
             || (see && !pet.vision)
             || (auto && !pet.settings.ai)
             || app.get_webview_window(LABEL).is_none()

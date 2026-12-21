@@ -67,35 +67,110 @@ const extras = {
       <output id="mail-state" role="status"></output><div id="letters"></div>
     </div>`;
   },
-  bind(dialog,val,save,warn) {
-    const $=s=>dialog.querySelector(s), api=()=>window.osage.api;
-    const wall=document.createElement('div'), preview=$('.wall-sample');
+  wallpaper(dialog,val,save,warn) {
+    const $=s=>dialog.querySelector(s);
+    const wall=document.createElement('div'), preview=$('.wall-sample'), page=$('[data-pagina="Fundo"]');
+    const pick=$('#pick-bg'), remove=$('#remove-bg'), toggle=$('[data-pref=wall]');
     wall.id='wallpaper';
     document.querySelector('.atmosfera').append(wall);
-    let url='', version=0;
-    function paint(src=url) {
-      url=src;
-      const on=!!src&&val.wall;
-      document.body.classList.toggle('wall-on',on);
-      $('#remove-bg').disabled=$('[data-pref=wall]').disabled=!src;
-      const pos=val.fit==='center'?'50% 50%':val.horizontal+'% '+val.vertical+'%';
-      for(const el of [wall,preview]) {
-        el.style.backgroundImage=(src&&(el===preview||on))?'linear-gradient(rgb(0 0 0 / '+val.dark+'%),rgb(0 0 0 / '+val.dark+'%)),url("'+src+'")':'none';
-        el.style.backgroundSize=({center:'auto',tile:'auto',fill:'100% 100%'})[val.fit]||val.fit;
-        el.style.backgroundRepeat=val.fit==='tile'?'repeat':'no-repeat';
-        el.style.backgroundPosition=pos;
+    let url='', loaded=false, reading=false, version=0, frame=0;
+    const visiblePreview=()=>dialog.open&&!page.hidden&&!document.hidden;
+
+    // Share one short URL. Slider input must never reparse the base64 IPC payload.
+    function objectURL(src) {
+      const header=/^data:(image\/(?:png|jpeg|webp|gif));base64,/.exec(src);
+      if(!header)throw Error('Invalid wallpaper');
+      const data=src.slice(header[0].length);
+      let bytes;
+      if(Uint8Array.fromBase64) bytes=Uint8Array.fromBase64(data);
+      else {
+        const binary=atob(data);
+        bytes=new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
       }
-      for(const k of ['horizontal','vertical']) $('[data-pref='+k+']').disabled=['center','fill'].includes(val.fit);
+      return URL.createObjectURL(new Blob([bytes],{type:header[1]}));
     }
-    for(const k of ['horizontal','vertical','dark']) $('[data-pref='+k+']').oninput=e=>{val[k]=Number(e.target.value);paint();};
-    $('#pick-bg').onclick=async()=>{
-      $('#pick-bg').disabled=true;warn('');
-      try {const src=await api().fundo_importar(); if(src){version++;paint(src);save('wall',true);warn('');}}
-      catch{warn('Imagem inválida ou muito grande.');}
-      finally{$('#pick-bg').disabled=false;}
+    function replace(src) {
+      const previous=url;
+      url=src?objectURL(src):'';
+      loaded=true;
+      if(previous)URL.revokeObjectURL(previous);
+    }
+    function surface(el) {
+      let image='',fit='',position='',dark;
+      return enabled=>{
+        const next=enabled?url:'';
+        if(image!==next) {
+          image=next;
+          el.style.backgroundImage=image?'url("'+image+'")':'none';
+        }
+        if(!image)return;
+        if(fit!==val.fit) {
+          fit=val.fit;
+          el.style.backgroundSize=({center:'auto',tile:'auto',fill:'100% 100%'})[fit]||fit;
+          el.style.backgroundRepeat=fit==='tile'?'repeat':'no-repeat';
+        }
+        const pos=fit==='center'?'50% 50%':val.horizontal+'% '+val.vertical+'%';
+        if(position!==pos)el.style.backgroundPosition=position=pos;
+        if(dark!==val.dark) {
+          dark=val.dark;
+          el.style.setProperty('--wall-dark',dark+'%');
+        }
+      };
+    }
+    const paintWall=surface(wall), paintPreview=surface(preview);
+    function paint() {
+      frame=0;
+      const on=!!url&&val.wall;
+      document.body.classList.toggle('wall-on',on);
+      paintWall(on&&!document.hidden);
+      paintPreview(visiblePreview());
+    }
+    async function sync() {
+      const disabled=val.fit==='center'||val.fit==='fill';
+      for(const k of ['horizontal','vertical']) $('[data-pref='+k+']').disabled=disabled;
+      if(!loaded&&!reading&&!document.hidden&&(val.wall||visiblePreview())) {
+        const n=version;
+        reading=true;
+        try {
+          const src=await window.osage.api.fundo_ler();
+          if(n===version)replace(src);
+        } catch {
+          if(n===version)warn('Imagem inválida ou muito grande.');
+        } finally {reading=false;}
+      }
+      remove.disabled=toggle.disabled=!url;
+      if(frame)cancelAnimationFrame(frame);
+      paint();
+    }
+    const watch=new MutationObserver(sync);
+    watch.observe(page,{attributes:true,attributeFilter:['hidden']});
+    watch.observe(dialog,{attributes:true,attributeFilter:['open']});
+    document.addEventListener('visibilitychange',sync);
+    for(const k of ['horizontal','vertical','dark']) $('[data-pref='+k+']').oninput=e=>{
+      val[k]=Number(e.target.value);
+      if(!frame)frame=requestAnimationFrame(paint);
     };
-    $('#remove-bg').onclick=async()=>{version++;await save('wall',false);await api().fundo_remover();paint('');};
+    pick.onclick=async()=>{
+      pick.disabled=true;warn('');
+      try {
+        const src=await window.osage.api.fundo_importar();
+        if(src){version++;replace(src);save('wall',true);warn('');}
+      } catch{warn('Imagem inválida ou muito grande.');}
+      finally{pick.disabled=false;}
+    };
+    remove.onclick=async()=>{
+      version++;
+      await save('wall',false);
+      await window.osage.api.fundo_remover();
+      replace('');sync();
+    };
     $('#reset-bg').onclick=()=>{save('horizontal',50);save('vertical',50);save('fit','cover');save('dark',42);};
+    return sync;
+  },
+  bind(dialog,val,save,warn) {
+    const $=s=>dialog.querySelector(s), api=()=>window.osage.api;
+    const wallpaper=extras.wallpaper(dialog,val,save,warn);
     const status=s=>$('#mail-state').textContent=s;
     const mensagens={
       invite:'Convite inválido.',
@@ -280,9 +355,7 @@ const extras = {
           const n=document.querySelector('.station-id b'), options=Array.from($('[data-pref=tema]').options);
           if(n)n.textContent=String(1+options.findIndex(o=>o.value===val.tema)).padStart(2,'0')+' / '+String(options.length).padStart(2,'0');
         }
-        if(!['wall','fit','horizontal','vertical','dark'].includes(k))return;
-        if(k==='wall'&&!url){const n=++version;try{const src=await api().fundo_ler();if(n===version)paint(src);}catch{warn('Imagem inválida ou muito grande.');}}
-        else paint();
+        if(['wall','fit','horizontal','vertical','dark'].includes(k))return wallpaper();
       }
     };
   }

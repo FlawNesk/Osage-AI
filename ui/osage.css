@@ -42,7 +42,8 @@ button:focus-visible, summary:focus-visible, textarea:focus-visible {
     radial-gradient(1.2px 1.2px at 66px 9px,#bdcfdf6e 85%,transparent),
     radial-gradient(1px 1px at 35px 33px,#c5d8e440 80%,transparent);
   background-size:123px 83px,199px 139px,53px 67px;
-  animation:drift 38s ease-in-out infinite alternate;
+  /* The furthest speck moves 14px in 38s. Avoid repainting the viewport every frame. */
+  animation:drift 38s steps(38) infinite alternate;
 }
 @keyframes drift { to { background-position:14px -11px,-8px 13px,5px 3px; } }
 @keyframes lift { from { opacity:0; transform:translateY(5px); } }

@@ -2,12 +2,12 @@
 //! consent. Enumeration never reads window titles, contents or screen pixels.
 
 #[cfg(not(windows))]
-pub fn surfaces(_: &tauri::Monitor) -> serde_json::Value {
+pub fn surfaces(_: &tauri::Monitor, _: u16) -> serde_json::Value {
     serde_json::Value::Array(Vec::new())
 }
 
 #[cfg(not(windows))]
-pub fn nudge(_: &tauri::Monitor, _: &str, _: f64) -> f64 {
+pub fn nudge(_: &tauri::Monitor, _: &str, _: f64, _: u16, _: tokio::sync::watch::Receiver<u64>) -> f64 {
     0.0
 }
 
@@ -34,45 +34,29 @@ impl Rect {
         self.left <= r.left && self.top <= r.top && r.right <= self.right && r.bottom <= self.bottom
     }
 
-    // Return only the longest uninterrupted stretch of the actual top edge.
-    // Clipping a window vertically must never create an imaginary ledge.
-    fn ledge(self, work: Self, covers: &[Self]) -> Option<Self> {
-        if self.top < work.top || self.top >= work.bottom || self.contains(work) {
-            return None;
-        }
+    // Keep all usable pieces, including space for the plush above the edge.
+    fn ledges(self, work: Self, covers: &[Self], size: i32) -> Vec<Self> {
         let mut left = self.left.max(work.left);
         let right = self.right.min(work.right);
         let bottom = self.bottom.min(work.bottom);
-        if left >= right || self.top >= bottom {
-            return None;
+        let mut out = Vec::new();
+        if left >= right || self.top < work.top.saturating_add(size)
+            || self.top >= bottom || self.contains(work) {
+            return out;
         }
-        let mut spans: Vec<_> = covers
-            .iter()
-            .filter(|r| {
-                r.top <= self.top && r.bottom > self.top && r.left < right && r.right > left
-            })
-            .map(|r| (r.left, r.right))
-            .collect();
+        let mut spans: Vec<_> = covers.iter()
+            .filter(|r| r.top <= self.top && r.bottom > self.top.saturating_sub(size)
+                && r.left < right && r.right > left)
+            .map(|r| (r.left,r.right)).collect();
         spans.sort_unstable();
-        let mut best = None;
-        let mut longest = 0;
-        for (start, end) in spans.into_iter().chain([(right, right)]) {
-            let width = start.saturating_sub(left);
-            if width > longest {
-                longest = width;
-                best = Some(Self {
-                    left,
-                    top: self.top,
-                    right: start,
-                    bottom,
-                });
+        for (start,end) in spans.into_iter().chain([(right,right)]) {
+            if start.saturating_sub(left) >= size {
+                out.push(Self { left, top:self.top, right:start, bottom });
             }
             left = left.max(end);
-            if left >= right {
-                break;
-            }
+            if left >= right {break;}
         }
-        best
+        out
     }
 
     fn shift(self, work: Self, scale: f64, dx: f64) -> i32 {
@@ -95,6 +79,12 @@ fn jpeg_size(w: i32, h: i32) -> Option<(i32, i32)> {
     let ratio = (1280.0 / w as f64).min(800.0 / h as f64).min(1.0);
     let fit = |n: i32| ((n as f64 * ratio).round() as i32).max(1);
     Some((fit(w), fit(h)))
+}
+
+#[cfg(any(windows, test))]
+fn excursion(time:f64,limit:i32)->i32 {
+    let t=(time/0.62).min((1.65-time)/0.72).clamp(0.0,1.0);
+    (f64::from(limit)*t*t*(3.0-2.0*t)).round() as i32
 }
 
 #[cfg(windows)]
@@ -325,7 +315,7 @@ mod native {
         1
     }
 
-    fn visit(m: &Monitor, mut accept: impl FnMut(&Window, &str, Rect, bool, u32) -> bool) {
+    fn visit(m: &Monitor, size: u16, mut accept: impl FnMut(&Window, &str, Rect, bool, u32) -> bool) {
         let Some(_dpi) = Dpi::enter() else { return };
         let Some((_, work)) = display(m) else { return };
         let scale = m.scale_factor();
@@ -352,10 +342,10 @@ mod native {
                 continue;
             }
             if let Some(id) = win.id.as_deref() {
-                if let Some(edge) = f.ledge(work, &covers) {
-                    let movable = work.contains(f) && (f.left > work.left || f.right < work.right);
-                    if (edge.right - edge.left) as f64 >= 96.0 * scale
-                        && (edge.bottom - edge.top) as f64 >= 48.0 * scale
+                let movable = work.contains(f) && (f.left > work.left || f.right < work.right)
+                    && unsafe { GetForegroundWindow() != win.handle };
+                for edge in f.ledges(work, &covers, (f64::from(size)*scale).ceil() as i32) {
+                    if (edge.bottom - edge.top) as f64 >= 48.0 * scale
                         && accept(&win, id, edge, movable, shell)
                     {
                         return;
@@ -369,13 +359,14 @@ mod native {
         }
     }
 
-    pub fn surfaces(m: &Monitor) -> Value {
+    pub fn surfaces(m: &Monitor, size: u16) -> Value {
         let mut out = Vec::new();
         let origin = m.work_area().position;
         let logical = |v: i32| v as f64 / m.scale_factor();
-        visit(m, |_, id, edge, movable, _| {
+        visit(m, size, |win, id, edge, movable, _| {
             out.push(json!({
                 "id": id, "movable": movable,
+                "left":logical(win.frame.left-origin.x), "right":logical(win.frame.right-origin.x),
                 "x": logical(edge.left - origin.x), "y": logical(edge.top - origin.y),
                 "w": logical(edge.right - edge.left), "h": logical(edge.bottom - edge.top)
             }));
@@ -384,15 +375,14 @@ mod native {
         Value::Array(out)
     }
 
-    fn move_window(m: &Monitor, win: &Window, shell: u32, dx: f64) -> Option<f64> {
-        let (_, work) = display(m)?;
-        let delta = win.frame.shift(work, m.scale_factor(), dx);
-        if delta == 0 {
-            return None;
-        }
+    fn move_window(win: &Window, shell: u32, previous: i32, delta: i32) -> Option<()> {
         let handle = win.handle;
         let current = inspect(handle, shell)?;
-        if current.id != win.id || current.frame != win.frame || current.outer != win.outer {
+        let shifted = |r: Rect| Rect { left:r.left.saturating_add(previous),
+            right:r.right.saturating_add(previous), ..r };
+        // A resize, focus change or user move transfers control to the user.
+        if current.id != win.id || current.outer != shifted(win.outer)
+            || current.frame != shifted(win.frame) {
             return None;
         }
         // DWM excludes the invisible resize margins. Apply the visible-frame
@@ -404,7 +394,7 @@ mod native {
         let mut actual = RECT::default();
         unsafe {
             let tid = GetWindowThreadProcessId(handle, null_mut());
-            if tid == 0
+            if tid == 0 || GetForegroundWindow() == handle
                 || GetGUIThreadInfo(tid, &mut gui) == 0
                 || gui.flags & (GUI_INMOVESIZE | GUI_INMENUMODE) != 0
                 || !gui.hwndCapture.is_null()
@@ -425,20 +415,38 @@ mod native {
                 return None;
             }
         }
-        Some((actual.left as f64 - win.outer.left as f64) / m.scale_factor())
+        (Rect::from(actual) == Rect {left:win.outer.left.checked_add(delta)?,
+            right:win.outer.right.checked_add(delta)?, ..win.outer}).then_some(())
     }
 
-    pub fn nudge(m: &Monitor, id: &str, dx: f64) -> f64 {
+    pub fn nudge(m: &Monitor, id: &str, dx: f64, size:u16, cancel:tokio::sync::watch::Receiver<u64>) -> f64 {
+        use std::time::{Duration,Instant};
         if id.len() != 16 || !dx.is_finite() || dx == 0.0 {
             return 0.0;
         }
-        let mut moved = 0.0;
-        visit(m, |win, key, _, movable, shell| {
-            if key != id {
-                return false;
-            }
-            if movable {
-                moved = move_window(m, win, shell, dx).unwrap_or(0.0);
+        let mut moved: f64 = 0.0;
+        visit(m, size, |win, key, _, movable, shell| {
+            if key != id {return false;}
+            let Some((_,work))=display(m) else {return true};
+            let limit=win.frame.shift(work,m.scale_factor(),dx);
+            if !movable || limit==0 {return true;}
+            let start=Instant::now();
+            let mut previous=0;
+            loop {
+                let time=start.elapsed().as_secs_f64();
+                let stop=cancel.has_changed().unwrap_or(true) || time>=1.65;
+                let offset=if stop {0} else {super::excursion(time,limit)};
+                if offset!=previous {
+                    if display(m).is_none() || move_window(win,shell,previous,offset).is_none(){
+                        break;
+                    }
+                    previous=offset;
+                    if offset.abs() as f64 > moved.abs()*m.scale_factor() {
+                        moved=f64::from(offset)/m.scale_factor();
+                    }
+                }
+                if stop {break;}
+                std::thread::sleep(Duration::from_millis(16));
             }
             true
         });
@@ -584,30 +592,27 @@ mod tests {
     }
 
     #[test]
-    fn occlusion_keeps_only_the_longest_visible_edge() {
-        let first = Rect {
-            left: -1400,
-            right: -1000,
-            ..APP
-        };
-        let second = Rect {
-            left: -1200,
-            right: -800,
-            ..APP
-        };
-        let below = Rect { top: 181, ..APP };
-        assert_eq!(
-            APP.ledge(WORK, &[second, below, first]),
-            Some(Rect { left: -800, ..APP })
-        );
-        assert_eq!(APP.ledge(WORK, &[APP]), None);
-        assert_eq!(APP.ledge(WORK, &[below]), Some(APP));
-        assert_eq!(WORK.ledge(WORK, &[]), None);
-        assert_eq!(Rect { top: 39, ..APP }.ledge(WORK, &[]), None);
-        assert_eq!(
-            Rect { left: -2000, ..APP }.ledge(WORK, &[]),
-            Some(Rect { left: -1920, ..APP })
-        );
+    fn ledges_require_headroom_and_preserve_both_visible_segments() {
+        let first = Rect {left:-1400,right:-1000,..APP};
+        let second = Rect {left:-1200,right:-800,..APP};
+        let below = Rect {top:181,..APP};
+        assert_eq!(APP.ledges(WORK,&[second,below,first],108),
+            vec![Rect{right:-1400,..APP}, Rect{left:-800,..APP}]);
+        assert!(APP.ledges(WORK,&[APP],108).is_empty());
+        assert_eq!(APP.ledges(WORK,&[below],108),vec![APP]);
+        assert!(WORK.ledges(WORK,&[],108).is_empty());
+        assert!(APP.ledges(WORK,&[],148).is_empty());
+        assert!(APP.ledges(WORK,&[Rect{top:50,bottom:100,..APP}],108).is_empty());
+        assert_eq!(Rect {left:-2000,..APP}.ledges(WORK,&[],108),
+            vec![Rect{left:-1920,..APP}]);
+    }
+
+    #[test]
+    fn nudge_eases_out_and_returns_without_overshoot(){
+        assert_eq!(excursion(0.0,-80),0);
+        assert_eq!(excursion(0.31,-80),-40);
+        assert_eq!(excursion(0.8,-80),-80);
+        assert_eq!(excursion(1.65,-80),0);
     }
 
     #[test]

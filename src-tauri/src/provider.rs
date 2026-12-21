@@ -16,6 +16,7 @@ const ROUTER_URL: &str = "https://openrouter.ai/api/v1/chat/completions";
 const MODELS_URL: &str = "https://openrouter.ai/api/v1/models";
 const KEY_URL: &str = "https://openrouter.ai/api/v1/key";
 const SUPER: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+const OMNI: &str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 const ULTRA: &str = "nvidia/nemotron-3-ultra-550b-a55b";
 const OR_SUPER: &str = "nvidia/nemotron-3.5-super-vl:free";
 const OR_ULTRA: &str = "nvidia/nemotron-3-ultra-550b-a55b:free";
@@ -54,6 +55,7 @@ fn route(id: &str) -> Option<Route<'_>> {
     match id {
         "super" => Some(Route::Nvidia(SUPER)),
         "ultra" => Some(Route::Nvidia(ULTRA)),
+        "omni" => Some(Route::Nvidia(OMNI)),
         "or-super" => Some(Route::Free(OR_SUPER)),
         "or-ultra" => Some(Route::Free(OR_ULTRA)),
         "or-free" => Some(Route::Free(AUTO)),
@@ -251,14 +253,21 @@ pub fn metadata(id: &str) -> Value {
         .and_then(|c| c.details(id))
         .unwrap_or(&Value::Null);
     let model = route(id);
-    let router = matches!(model, Some(Route::Free(_) | Route::Paid(_)));
-    let vision = id == "super" || matches!(model, Some(Route::Free(OR_SUPER | AUTO)));
+    // The hosted NVIDIA routes differ from similarly named OpenRouter models.
+    // Unlisted OpenRouter routes must wait for verified catalog capabilities.
+    let vision = matches!(model, Some(Route::Nvidia(SUPER | OMNI) | Route::Free(OR_SUPER | AUTO)));
+    let tools = matches!(model, Some(Route::Nvidia(_) | Route::Free(OR_SUPER | OR_ULTRA | AUTO)));
+    let context = match model {
+        Some(Route::Nvidia(ULTRA)) => 1_000_000,
+        Some(Route::Nvidia(SUPER | OMNI)) => 262_000,
+        _ => 0,
+    };
     json!({
         "visao": item["visao"].as_bool().unwrap_or(vision),
-        "contexto": item["contexto"].as_u64().unwrap_or(0),
+        "contexto": item["contexto"].as_u64().unwrap_or(context),
         "maximo": item["maximo"].as_u64().unwrap_or(0),
         "raciocinio": item["raciocinio"].as_bool().unwrap_or(false),
-        "suporta": item["ferramentas"].as_bool().unwrap_or(router || id == "super"),
+        "suporta": item["ferramentas"].as_bool().unwrap_or(tools),
         "confirmar_pago": matches!(model, Some(Route::Paid(_))) && !confirmed(id),
     })
 }
@@ -765,7 +774,12 @@ mod tests {
             assert_eq!(info["confirmar_pago"], false);
         }
         assert_eq!(metadata("ultra")["visao"], false);
-        assert_eq!(metadata("ultra")["suporta"], false);
+        assert_eq!(metadata("ultra")["suporta"], true);
+        assert_eq!(metadata("omni")["visao"], true);
+        assert_eq!(metadata("omni")["suporta"], true);
+        assert_eq!(metadata("or:unknown/model:free")["suporta"], false);
+        assert_eq!(metadata("or:unknown/model:free")["visao"], false);
+        assert_eq!(route("omni"), Some(Route::Nvidia(OMNI)));
         assert_eq!(metadata("demo")["suporta"], false);
         assert_eq!(metadata("orp:lab/restored")["confirmar_pago"], true);
     }

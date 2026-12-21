@@ -186,8 +186,20 @@
     return [[inicio.getBoundingClientRect().right+7,texto.left-7],
             [texto.right+7,fim.getBoundingClientRect().left-7]];
   }
+  // Web Animations do not follow CSS animation-play-state. Resume the same
+  // paths without rebuilding hundreds of keyframes on each idle transition.
+  const movimentos=[];
+  function pausado(){return document.documentElement.hasAttribute('data-ambient-paused');}
+  new MutationObserver(()=>{
+    for(const movimento of movimentos) {
+      if(pausado()) movimento.pause();
+      else movimento.play();
+    }
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-ambient-paused']});
   function posicionar(){
     agendado=0;
+    for(const movimento of movimentos) movimento.cancel();
+    movimentos.length=0;
     palco.replaceChildren();
     const pref=document.body.dataset;
     if(pref.orquestra==='ativa'||!fonte || pref.turma==='solo'||pref.pelucia==='oculta'||document.hidden||!campo) return;
@@ -253,11 +265,15 @@
         quadros.push({transform:'translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+rot.toFixed(1)+'deg)'});
       }
       if(quieto) andar.style.transform=quadros[0].transform;
-      else andar.animate(quadros,{duration:duracao,delay:-duracao*[.21,.05,.28,.67,.32,.74,.63][n],iterations:Infinity});
+      else {
+        const movimento=andar.animate(quadros,{duration:duracao,delay:-duracao*[.21,.05,.28,.67,.32,.74,.63][n],iterations:Infinity});
+        movimentos.push(movimento);
+        if(pausado()) movimento.pause();
+      }
     }
   }
   function agendar(){
-    if(!agendado) agendado=requestAnimationFrame(posicionar);
+    if(!document.hidden&&!agendado) agendado=requestAnimationFrame(posicionar);
   }
   document.addEventListener('pelucia',e=>{
     fonte=e.detail;

@@ -1,4 +1,7 @@
 window.osageWords = {
+  "Só texto": ["Text only","Solo texto","テキストのみ"],
+  "Descreva os anexos.": ["Describe the attachments.","Describe los adjuntos.","添付ファイルを説明してください。"],
+  "Escolha uma imagem de até 12 MiB.": ["Choose an image up to 12 MiB.","Elige una imagen de hasta 12 MiB.","12 MiB 以下の画像を選んでください。"],
   "Exibe no Discord a atividade da Osage e o contador de 670 horas. Sem mensagens, nomes de arquivos ou músicas.": [
     "Shows Osage’s activity on Discord with a playful 670-hour head start. No messages, file names or song titles.",
     "Muestra la actividad de Osage en Discord con 670 horas de ventaja por diversión. Sin mensajes, nombres de archivos ni títulos de canciones.",

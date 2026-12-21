@@ -38,7 +38,9 @@ dialog.preferencias nav button {padding:7px 10px}
  background:linear-gradient(143deg,transparent 51%,var(--torre) 51.4% 55%,transparent 55.4%),
  radial-gradient(circle at 76% 38%,var(--quente) 7%,transparent 7.7%),linear-gradient(14deg,var(--telhado) 30%,transparent 30.5%),
  linear-gradient(178deg,var(--alto),var(--horizonte))}
-#wallpaper,.wall-sample {background-color:#17171a}
+#wallpaper,.wall-sample {background-color:#17171a;contain:paint}
+.wall-sample {position:relative}
+#wallpaper::after,.wall-sample::after {content:"";position:absolute;inset:0;pointer-events:none;background:rgb(0 0 0 / var(--wall-dark,0%))}
 #wallpaper {display:none;position:absolute;inset:0;z-index:20}
 .wall-on #wallpaper {display:block}
 .wall-on .atmosfera>:not(#wallpaper),.wall-on .atmosfera::before,.wall-on .atmosfera::after {display:none!important}

@@ -60,6 +60,7 @@ const alive=(()=>{
           <h3 data-t="grants"></h3>
           <label><span data-t="perch"></span><input id="al-perch" type="checkbox"></label>
           <label><span data-t="nudge"></span><input id="al-nudge" type="checkbox"></label>
+          <button id="al-push" data-t="push"></button>
           <label><span data-t="vision"></span><input id="al-vision" type="checkbox"></label>
           <div class="al-acoes"><button id="al-look" data-t="look"></button><button id="al-sketch" data-t="sketchScreen"></button></div>
         </section>
@@ -105,6 +106,7 @@ const alive=(()=>{
       el(k).disabled=!active||state.pausa||(k==='nudge'&&!state.config.perch);
       el(k).checked=!!state[k];
     }
+    el('push').disabled=!state.nudge||state.pausa;
     for(const k of ['look','sketch'])el(k).disabled=!state.vision||state.pausa||sending;
     for(const k of ['imagine','edit'])el(k).disabled=state.pausa||sending;
     el('subject').placeholder=el('subject').ariaLabel=local('subject');
@@ -240,7 +242,7 @@ const alive=(()=>{
       control.type==='range'?Number(control.value):control.value});
   }
   const report=e=>{
-    const key=['offline','permission','drawing','busy'].includes(e)?e:'denied';
+    const key=['offline','permission','drawing','busy','model','rate','rejected','auth','unavailable'].includes(e)?e:'denied';
     alertUser(key);
   };
   async function perguntaVisual(text){
@@ -249,6 +251,7 @@ const alive=(()=>{
       return (await window.osage.api.acionar_alive('visual',{texto:text,lang:lang()}))?'aceito':false;
     }catch(e){report(e);if(!dlg.open){await abrir(true);report(e);}return 'pendente';}
   }
+  el('push').onclick=()=>action('push');
   for(const key of ['nudge','vision']){
     el(key).onchange=()=>action(key,{enabled:el(key).checked});
   }

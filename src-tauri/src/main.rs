@@ -229,7 +229,7 @@ async fn call(window: tauri::WebviewWindow, app: AppHandle, method: String, args
         | "selecionar_modelo"
         | "metadados_provedor" => provider::call(&app, m, a).await,
         "projeto" => project::call(&app, m, &[provider::metadata(&s.provider())]).await,
-        "remover_anexo" | "anexar" | "escolher_pasta" | "configurar_mcp" | "conectar_navegador"
+        "remover_anexo" | "anexar" | "colar_imagem" | "escolher_pasta" | "configurar_mcp" | "conectar_navegador"
         | "decidir" | "salvar_codigo" | "biblioteca" | "alterar_skill" | "importar_skill"
         | "pesquisar" | "abrir_fonte" => project::call(&app, m, a).await,
         _ => library::call(&app, m, a).await,

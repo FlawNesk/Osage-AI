@@ -74,18 +74,26 @@
     ${Array.from({length:25},(_,i)=>'<path d="M'+i*60+' 681v135"/>').join('')}</g>`);
   cena.innerHTML='<div class="claridade"></div><div class="nevoa"></div>'+longe+ponte+perto+'<div class="vinheta"></div>';
   const reduzir=matchMedia('(prefers-reduced-motion:reduce)');
-  function permitir(){return !document.hidden && document.body.dataset.cidade!=='false' &&
+  const palco=document.querySelector('.stage');
+  const coberta=()=>document.body.classList.contains('wall-on');
+  function permitir(){return !document.hidden && (palco||!coberta()) && document.body.dataset.cidade!=='false' &&
     document.body.dataset.efeitos!=='false' && document.body.dataset.paralaxe!=='false' && !reduzir.matches;}
   let raf=0, x=0,y=0;
   function mover(){
     raf=0;
-    const dx=permitir()?x:0,dy=permitir()?y:0;
-    cena.style.setProperty('--mx',dx+'px');
-    cena.style.setProperty('--my',dy+'px');
-    const palco=document.querySelector('.stage');
+    const ativo=permitir();
+    const dx=ativo?x:0,dy=ativo?y:0;
+    // The foreground plush still follows the pointer over a custom wallpaper.
+    if(!coberta()){
+      cena.style.setProperty('--mx',dx+'px');
+      cena.style.setProperty('--my',dy+'px');
+    }
     if(palco) palco.style.translate=(-.53*dx)+'px '+(-.55*dy)+'px';
   }
-  function centro(){x=y=0;mover();}
+  function centro(){
+    if(raf) cancelAnimationFrame(raf);
+    x=y=0;mover();
+  }
   document.addEventListener('pointermove',e=>{
     if(!permitir()) return;
     x=(.5-e.clientX/innerWidth)*34;

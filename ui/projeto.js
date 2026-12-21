@@ -35,7 +35,9 @@ const projeto = (() => {
     return disponivel && detalhes.suporta && modo.checked && !!(detalhes.pasta || detalhes.mcp);
   }
 
+  function bloqueado(){return disponivel&&(operando||!!detalhes.bloqueado);}
   function mostrarAcesso() {
+    document.dispatchEvent(new Event('osage-attachments'));
     const busy = operando || estadoAtual === 'busy';
     const projetoAtivo = ativo();
     obter('abrir-projeto').classList.toggle('em-uso',projetoAtivo);
@@ -87,6 +89,7 @@ const projeto = (() => {
         botao.onclick=()=>acao(()=>osage.api.remover_anexo(indice));
         anexos.append(botao);
       });
+      document.dispatchEvent(new Event('osage-attachments'));
       if(!ultimoUso) uso(null);
     } catch {aviso('Não foi possível consultar o projeto.');}
   }
@@ -119,6 +122,23 @@ const projeto = (() => {
   obter('contexto').onclick=abrir;
   obter('fechar-projeto').onclick=()=>painelProjeto.close();
   obter('anexar').onclick=()=>acao(()=>osage.api.anexar());
+  obter('input').addEventListener('paste',e=>{
+    const file=e.clipboardData?.files?.[0];
+    if(!disponivel||!file?.type.startsWith('image/'))return;
+    e.preventDefault();
+    if(file.size>12*1024*1024)return aviso('Escolha uma imagem de até 12 MiB.');
+    acao(async()=>{
+      const revision=geracao;
+      const data=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onerror=()=>reject('A imagem está corrompida ou tem formato incompatível.');
+        reader.onload=()=>resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+      if(revision!==geracao)return 'A sessão mudou. Selecione os arquivos novamente.';
+      return osage.api.colar_imagem(data);
+    });
+  });
   obter('escolher-pasta').onclick=()=>acao(()=>osage.api.escolher_pasta(false));
   obter('soltar-pasta').onclick=()=>acao(()=>osage.api.escolher_pasta(true));
   obter('conectar-mcp').onclick=async()=>{
@@ -281,5 +301,5 @@ const projeto = (() => {
     }
   }
 
-  return {ativar,desativar,atualizar,ativo,uso,revisar,estado,codigo};
+  return {ativar,desativar,atualizar,ativo,bloqueado,uso,revisar,estado,codigo};
 })();
