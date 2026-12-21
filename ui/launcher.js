@@ -17,12 +17,13 @@ function api(nome, ...args) {
 
 /* ---------- UI ---------- */
 const modelos=document.querySelector('#provedor'), retorno=document.querySelector('#catalogo-status');
-let revisaoChaves=0;
+let revisaoChaves=0, credenciais=acessoModelos(null);
 async function filtrarModelos(){
   const pedido=++revisaoChaves;
   const chaves=await api('situacao_chaves').catch(()=>null);
   if(pedido!==revisaoChaves)return;
-  const {soNvidia,soRouter}=acessoModelos(chaves);
+  credenciais=acessoModelos(chaves);
+  const {soNvidia,soRouter}=credenciais;
   const nv=document.querySelector('#lista-nvidia'), or=document.querySelector('#lista-router');
   nv.hidden=nv.disabled=soRouter;
   or.hidden=or.disabled=soNvidia;
@@ -63,8 +64,12 @@ function render() {
     : 'O texto e o histórico desta sessão vão para a NVIDIA. Salve sua chave NVIDIA em Conexões.';
   document.querySelector('#provedor').value=estado.provedor;
   const nome=galeria.nomeCurto(modelos.selectedOptions[0].textContent);
-  document.querySelector('#sessao-resumo').textContent=personalizado||estado.provedor==='or-free'?'OpenRouter · '+nome:nome;
-  document.querySelector('#sessao-resumo').title=modelos.selectedOptions[0].textContent;
+  const salvo=roteado?credenciais.openrouter:credenciais.nvidia;
+  const resumo=document.querySelector('#sessao-resumo');
+  resumo.toggleAttribute('data-key',salvo);
+  resumo.textContent=salvo?(personalizado||estado.provedor==='or-free'?'OpenRouter · '+nome:nome):'Prévia local.';
+  resumo.title=salvo?modelos.selectedOptions[0].textContent:'Testar sem chave';
+  atalho.firstChild.data=salvo?'Iniciar conversa ':'Abrir prévia ';
   document.querySelector('.settings').classList.toggle('nuvem',remoto);
   document.querySelector('#aviso-nuvem').hidden=!remoto;
 
@@ -97,7 +102,7 @@ preview.onclick=async()=>{
     btn.disabled=preview.disabled=atalho.disabled=configurar.disabled=false;
   }
 };
-atalho.onclick=()=>btn.click();
+atalho.onclick=()=>document.querySelector('#sessao-resumo').hasAttribute('data-key')?btn.click():preview.click();
 btn.addEventListener("click", async () => {
   if (btn.disabled || btn.classList.contains("carregando")) return;
   const provider=estado.provedor.startsWith('or')?'openrouter':'nvidia';

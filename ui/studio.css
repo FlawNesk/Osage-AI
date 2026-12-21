@@ -186,6 +186,7 @@ body.studio.entrada-osage #inicio #titulo-inicio em {font:italic 400 1.11em/.99 
 html[lang=ja] body.studio.entrada-osage #inicio #titulo-inicio {font-size:clamp(30px,4.85vw,56px);letter-spacing:0;line-height:1.22}
 html[lang=ja] body.studio.entrada-osage #inicio #titulo-inicio em {font:inherit;letter-spacing:inherit}
 body.studio.entrada-osage #inicio #sessao-resumo {font:500 14px/1.5 var(--ui);color:var(--muted);margin:0 0 clamp(3px,2vh,23px)}
+body.studio.entrada-osage #inicio #sessao-resumo:not([data-key])::before {display:none}
 body.studio.entrada-osage #inicio #sessao-resumo::before {width:7px;height:7px;background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 12%,transparent);margin:0 10px 2px 4px}
 body.studio.entrada-osage :is(#inicio,#sessao) :is(.iniciar,.nuvem-atalho) {
   min-height:clamp(47px,7.7vh,61px);border-radius:13px;padding:12px 20px;
@@ -369,7 +370,7 @@ body.studio.chat-osage #status {
   border:0;padding:5px 7px;letter-spacing:-.01em;font-weight:500;
 }
 .studio #status::before {background:var(--muted)}
-.studio[data-state=ready] #status::before {background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 12%,transparent)}
+.studio[data-state=ready]:not([data-provedor=demo]) #status::before {background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 12%,transparent)}
 .studio[data-state=busy] #status::before {background:var(--spot)}
 .studio:is([data-state=offline],[data-state=error]) #status::before {background:var(--danger)}
 body.studio.chat-osage #sessoes {

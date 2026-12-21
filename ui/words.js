@@ -1,4 +1,5 @@
 window.osageWords = {
+  "Abrir prévia": ["Open preview","Abrir vista previa","プレビューを開く"],
   "Só texto": ["Text only","Solo texto","テキストのみ"],
   "Descreva os anexos.": ["Describe the attachments.","Describe los adjuntos.","添付ファイルを説明してください。"],
   "Escolha uma imagem de até 12 MiB.": ["Choose an image up to 12 MiB.","Elige una imagen de hasta 12 MiB.","12 MiB 以下の画像を選んでください。"],
