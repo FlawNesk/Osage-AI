@@ -102,7 +102,7 @@ const atividade = (() => {
   painel.querySelector('.fechar-log').onclick=()=>{exibir(false);abrir.focus();};
   filtro.onchange=desenhar;
   copiar.onclick=async()=>{
-    const texto='Osage AI 0.2.1 · Desktop\n'+registros.map(resumo).join('\n');
+    const texto='Osage AI 0.2.2 · Desktop\n'+registros.map(resumo).join('\n');
     try {
       await copiarTexto(texto,painel);
       copiar.textContent='Copiado ✓';

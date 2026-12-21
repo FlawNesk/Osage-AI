@@ -58,6 +58,6 @@ Open **Osage → Behavior** and select **Put on desktop**. Click the plush to ch
 
 ## Project status
 
-Version 0.2.1 is a public native preview. Voice and the CLI account connector remain outside this build. Browser automation requires explicit setup of a local MCP server. Updates open the public releases page for manual installation. Performance varies by device and webview.
+Version 0.2.2 is a public native preview. Voice and the CLI account connector remain outside this build. Browser automation requires explicit setup of a local MCP server. Updates open the public releases page for manual installation. Performance varies by device and webview.
 
 The source code is under the [MIT license](LICENSE). Artwork, audio, character designs, names and third-party materials belong to their respective owners. Their inclusion in the app does not relicense them under MIT. For feedback with attachments, see [mailbox setup](mailbox/README.md).
