@@ -508,7 +508,7 @@ const painel = (() => {
         for(const k of Object.keys(valores)) aplicar(k);
         if(aparencia) {
           aparencia.disabled=false;
-          aparencia.onclick=()=>{botao.click();buscar('nav button').click();};
+          aparencia.onclick=()=>{botao.click();trocarAba('Aparência');};
         }
         botao.disabled=false;
       } catch {botao.title='Preferências indisponíveis';} finally {resolve();}
