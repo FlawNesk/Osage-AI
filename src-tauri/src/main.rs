@@ -25,6 +25,9 @@ type Reply = Result<V, String>;
 const REPO: &str = "https://github.com/FlawNesk/Osage-AI";
 const VER: &str = env!("CARGO_PKG_VERSION");
 
+#[cfg(target_os = "linux")]
+static UI_READY: AtomicBool = AtomicBool::new(false);
+
 pub struct App {
     pub dir: PathBuf,
     pub http: reqwest::Client,
@@ -133,6 +136,11 @@ async fn call(window: tauri::WebviewWindow, app: AppHandle, method: String, args
     }
     let s = app.state::<App>();
     match m {
+        #[cfg(target_os = "linux")]
+        "interface_pronta" => {
+            UI_READY.store(true, Ordering::Release);
+            Ok(V::Null)
+        }
         "carregar" => Ok(json!({"config":{"provedor":s.provider()}})),
         "minimizar" | "fechar" | "fixar" => {
             match m {
@@ -311,6 +319,23 @@ fn main() {
                 stop: tokio::sync::watch::channel(0).0,
                 discord: Mutex::new("off".to_owned()),
             });
+            // The native loader can fail before setup. This covers a WebKit
+            // process which starts but never paints the first interface.
+            #[cfg(target_os = "linux")]
+            if let Some(main) = app.get_webview_window("main") {
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_secs(20)).await;
+                    if !UI_READY.load(Ordering::Acquire) {
+                        let _ = main.set_title("Osage AI — Check WebKitGTK and EGL");
+                        let _ = rfd::AsyncMessageDialog::new()
+                            .set_title("Osage AI")
+                            .set_description("The interface has not started. Check WebKitGTK and EGL (libegl1 on Ubuntu). Launch from a terminal to see any errors.")
+                            .set_level(rfd::MessageLevel::Warning)
+                            .show()
+                            .await;
+                    }
+                });
+            }
             presence::start(app.handle().clone());
             Ok(())
         })

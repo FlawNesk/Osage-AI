@@ -11,6 +11,9 @@
     document.fonts.ready.then(() => requestAnimationFrame(() => {
       clearTimeout(fallback);
       reveal();
+      if(document.body.dataset.linux==='true'||navigator.platform.startsWith('Linux')){
+        window.osage?.api.interface_pronta().catch(()=>{});
+      }
     }));
   }, {once:true});
 })();

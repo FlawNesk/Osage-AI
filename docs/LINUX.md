@@ -4,6 +4,10 @@ This is a native x86_64 preview. It runs separately from the 0.1.7 Windows exper
 
 ## AppImage for CachyOS and other distributions
 
+The AppImage needs the host's EGL loader and a working graphics driver. On Ubuntu 24.04, if the terminal reports a missing `libEGL.so.1`, run `sudo apt install libegl1` and launch again. A missing library can stop the app before it can display a dialog. Software rendering with `--safe-mode` still needs the system libraries.
+
+If the window stays black, run the AppImage from a terminal. Report the first graphics or WebKit error and whether you are using a VM. A working loader alone does not guarantee that the VM can render. Remove personal data before sharing any output.
+
 From the [release](https://github.com/FlawNesk/Osage-AI/releases/tag/v0.2.1), download `Osage-AI_0.2.1_linux_x86_64.AppImage`. Verify its SHA-256 against the published checksums. From the download directory, run as your regular user in your desktop session.
 
 ```sh

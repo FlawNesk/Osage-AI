@@ -17,7 +17,7 @@ A fan-made desktop companion for Windows and Linux. Chat with a hosted model, ma
 
 ### On Linux
 
-Use a desktop session with WebKitGTK 4.1, GTK 3 and a working Secret Service keyring. On Wayland, a compositor can restrict window positioning. The companion has a bounded stage in this case. For music, see [output capture](docs/music.md). Linux packages are a preview. Report your distribution, desktop and whether you use Wayland or X11 with any issue.
+The AppImage requires a working EGL stack on the host, including `libEGL.so.1` (`libegl1` on Ubuntu 24.04). Use a desktop session with WebKitGTK 4.1, GTK 3 and a working Secret Service keyring. On Wayland, a compositor can restrict window positioning. The companion has a bounded stage in this case. For music, see [output capture](docs/music.md). Linux packages are a preview. Report your distribution, desktop and whether you use Wayland or X11 with any issue.
 
 ### Moving from the private beta
 
