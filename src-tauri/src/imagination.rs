@@ -29,7 +29,7 @@ static PREFIX: LazyLock<Regex> = LazyLock::new(|| {
 static LOOK: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
     r"^(?:(?:olha|olhe|veja|ve|observa|observe|espia|espie|descreve|descreva|comenta|comente|analisa|analise|mira|mire|describe|analiza|look at|check out|check|see|watch|inspect|analyze|take a look at|comment on) ",
-    r"(?:(?:para|pra|na|en|a|at|sobre) )?(?:(?:a|minha|mi|la|my|the|esta|essa|this) ){0,2}(?:tela|screen|pantalla|monitor|desktop)",
+    r"(?:(?:para|pra|na|en|a|at|sobre) )?(?:(?:a|o|minha|meu|mi|la|my|the|esta|essa|this) ){0,2}(?:tela|screen|pantalla|monitor|desktop)",
     r"|(?:o que (?:tem|ha|aparece|esta|voce ve)|que (?:hay|ves|aparece)|what (?:is|s|do you see|can you see)) (?:na|en|on) (?:(?:minha|mi|la|my|the) )?(?:tela|screen|pantalla))",
     r"(?:$| (?:e|and|y|agora|now|ahora|please|por favor|porfa|aqui|ai|pra mim|para mim)(?: |$))"
 )).unwrap()
@@ -526,14 +526,6 @@ fn messages(
 }
 
 async fn receive(mut response: reqwest::Response, draw: bool, previous: Option<&Drawing>) -> Result<Value, &'static str> {
-    if !response.status().is_success() {
-        return Err(match response.status().as_u16() {
-            401..=403 => "permission",
-            400 | 404 | 413 | 422 => "model",
-            429 => "busy",
-            _ => "failed",
-        });
-    }
     if response
         .content_length()
         .is_some_and(|len| len > MAX_BODY as u64)
@@ -585,12 +577,12 @@ pub async fn think(
     } else {
         None
     };
-    let deadline = Duration::from_secs(if draw { 75 } else { 45 });
+    let deadline = Duration::from_secs(if draw { 150 } else { 90 });
     tokio::time::timeout(deadline, async {
         let ((url, model, key), history) = tokio::task::spawn_blocking(move || {
             let endpoint = provider::endpoint(&route).map_err(|_| "offline")?;
             let history = history(&path, &session, &route, &current).unwrap_or_default();
-            Ok::<_, &'static str>((endpoint, history))
+            Ok::<_, String>((endpoint, history))
         })
         .await
         .map_err(|_| "failed")??;
@@ -617,7 +609,7 @@ pub async fn think(
             data["reasoning"] = json!({"effort":"low","exclude":true});
         }
         if state.provider() != id {
-            return Err("model");
+            return Err("model".into());
         }
         let response = state
             .http
@@ -627,12 +619,14 @@ pub async fn think(
             .json(&data)
             .send()
             .await
-            .map_err(|e| if e.is_connect() { "offline" } else { "failed" })?;
-        receive(response, draw, previous.as_ref()).await
+            .map_err(|e| if e.is_timeout() { "timeout" } else { "unavailable" })?;
+        if !response.status().is_success() {
+            return Err(format!("http:{}", response.status().as_u16()));
+        }
+        receive(response, draw, previous.as_ref()).await.map_err(|_| "format".into())
     })
     .await
-    .map_err(|_| "failed")?
-    .map_err(String::from)
+    .map_err(|_| "timeout")?
 }
 
 #[cfg(test)]
@@ -652,6 +646,7 @@ mod tests {
         assert_eq!(intent("put yourself in the picture", true), Some("edit"));
         assert_eq!(intent("dibuja un castillo en el aire", false), Some("draw"));
         assert_eq!(intent("/look", false), Some("look"));
+        assert_eq!(intent("Osage, olha meu monitor", false), Some("look"));
         assert_eq!(intent("não olhe minha tela", false), None);
         assert_eq!(intent("como o comando /look funciona?", false), None);
         assert_eq!(intent("the screen has frozen", false), None);

@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {seat,destination,pushDistance,initiative} from '../ui/pet-desktop.js';
 import {strokes} from '../ui/pet-ideas.js';
+import {companionError} from '../ui/pet-shared.js';
+test('provider errors never suggest enabling screen access',()=>{
+  for(const lang of ['en','pt-BR','ja','es']){
+    for(const status of [401,402,403,413,429,503]){
+      const msg=companionError(lang,'http:'+status);
+      assert.ok(msg.includes('HTTP '+status));
+      assert.notEqual(msg,companionError(lang,'permission'));
+    }
+    assert.notEqual(companionError(lang,'vision'),companionError(lang,'permission'));
+    assert.ok(!companionError(lang,'http:403 secret').includes('secret'));
+  }
+});
 const area={width:1280,height:800};
 const left={id:'a',x:-50,y:342,w:500,h:440,movable:true};
 const right={id:'b',x:800,y:220,w:480,h:510,movable:true};

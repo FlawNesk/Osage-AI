@@ -41,6 +41,11 @@ const strings = {
   subject:['Describe your idea…','Describe tu idea…','描いてほしいもの…','Descreva sua ideia…'],
   grants:['Windows · Until paused or closed','Windows · Hasta pausar o cerrar','Windows・一時停止または終了まで','Windows · Até pausar ou fechar'],
   private:['Online initiative uses your chat context and provider quota. Screen sharing sends the entire display where Osage is sitting. With both on, she can send screenshots on her own.','La iniciativa en línea usa contexto y cuota. Al compartir, se envía toda la pantalla de Osage. Con ambas opciones puede enviar capturas por su cuenta.','自発的な会話では履歴と利用枠を使います。画面共有では現在のモニター全体を送信します。両方を有効にすると自動で送信することがあります。','A iniciativa online usa o contexto da conversa e a cota do provedor. A visão envia o monitor inteiro onde a Osage está. Com as duas opções ligadas, ela pode enviar capturas por conta própria.'],
+  capture:['Could not capture this display. Check the companion monitor.','No se pudo capturar la pantalla. Revisa el monitor de Osage.','画面を取得できません。表示先を確認してください。','A captura falhou. Confira o monitor da pelúcia.'],
+  format:['Incomplete or invalid model response. Try again or choose another model.','Respuesta incompleta o no válida. Reintenta o cambia de modelo.','返答が不完全か形式が不正です。再試行するかモデルを変更してください。','Resposta incompleta ou inválida. Tente de novo ou troque o modelo.'],
+  timeout:['The model timed out. Try again.','El modelo tardó demasiado. Vuelve a intentarlo.','応答がタイムアウトしました。再試行してください。','O modelo demorou demais. Tente novamente.'],
+  cancelled:['Request stopped.','Solicitud cancelada.','リクエストを停止しました。','Pedido interrompido.'],
+  credit:['Insufficient credits.','Créditos insuficientes.','残高が不足しています。','Créditos insuficientes.'],
   denied:['Check the companion permissions, model and connection.','Revisa permisos, modelo y conexión.','権限、モデル、接続を確認してください。','Confira as permissões da pelúcia, o modelo e a conexão.'],
   drawing:['Draw something first.','Haz un dibujo primero.','先に絵を描いてください。','Faça um desenho primeiro.'],
   offline:['Connect a model in Settings to draw or use vision.','Conecta un modelo en Ajustes para dibujar o usar la visión.','設定でモデルに接続してください。','Conecte um modelo nas Preferências para desenhar ou usar a visão.'],
@@ -57,7 +62,7 @@ const strings = {
   model:['Choose a model with vision.','Elige un modelo con visión.','画像対応モデルを選んでください。','Escolha um modelo com visão.'],
   push:['Nudge a window','Mover una ventana','ウィンドウを少し動かす','Empurrar uma janela'],
   noWindow:['No eligible window. Leave space above an unmaximized window.','Deja espacio sobre una ventana sin maximizar.','最大化を解除して上に空間を空けてください。','Deixe espaço acima de uma janela sem maximizar.'],
-  unavailable: ['Service unavailable. Try again later.','No se pudo actualizar a Osage. Vuelve a intentarlo.','更新できませんでした。もう一度お試しください。','Serviço indisponível. Tente novamente mais tarde.'],
+  unavailable: ['Service unavailable. Try again later.','Servicio no disponible. Inténtalo más tarde.','サービスを利用できません。しばらくしてからお試しください。','Serviço indisponível. Tente novamente mais tarde.'],
   stage: ['On Wayland, Osage moves inside a small window. Drag its top edge to move it.','En Wayland, Osage se mueve en una ventana pequeña. Arrástrala desde arriba.','Wayland では小さなウィンドウ内で動きます。上端をドラッグして移動できます。','No Wayland, a Osage se move numa janela pequena. Arraste pela borda superior para mudar de lugar.'],
   hello: ['Hi! What are you working on?','¡Hola! ¿En qué estás trabajando?','やっほー！今何してる？','Oi! No que você está trabalhando?'],
   song: ['Which song suits today?','¿Qué canción le va bien a este día?','今日の気分に合う曲は？','Que música combina com hoje?'],
@@ -99,6 +104,16 @@ export const themes = Object.keys(names);
 export function t(lang,key) {
   const labels = strings[key];
   return labels?.[['en','es','ja','pt-BR'].indexOf(lang)] || labels?.[0] || key;
+}
+
+export function companionError(lang,reason){
+  const code=typeof reason==='string' && /^http:([1-5]\d\d)$/.exec(reason)?.[1];
+  if(code){
+    const key=({401:'auth',403:'auth',402:'credit',429:'rate',400:'rejected',413:'rejected',422:'rejected',408:'timeout',504:'timeout'})[code]||'unavailable';
+    return t(lang,key)+' (HTTP '+code+')';
+  }
+  if(reason==='vision')return t(lang,'capture');
+  return t(lang,['paused','permission','auth','timeout','format','offline','busy','model','drawing','cancelled','unavailable','rate','rejected'].includes(reason)?reason:'failed');
 }
 
 export function drawingRequest(input) {

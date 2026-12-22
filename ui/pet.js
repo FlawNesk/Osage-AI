@@ -1,6 +1,6 @@
 import {seat,destination,pushDistance,initiative,platforms,seatAt,dropTarget} from './pet-desktop.js';
-import {strokes,trace,errorLabel,label} from './pet-ideas.js';
-import {t, themes} from './pet-shared.js';
+import {strokes,trace,label} from './pet-ideas.js';
+import {t, themes, companionError} from './pet-shared.js';
 import {clamp, throwSpeed, advance, layout,display,boundsFor,walkTarget,deliveryPlan,deliveryStep} from './pet-motion.js';
 import {sketch} from './pet-sketch.js';
 
@@ -391,7 +391,7 @@ async function send(){
     if(message.value.trim()===text)message.value='';
   }catch(e){
     pending='';own=false;
-    $('answer').textContent=label(state.lang,errorLabel(e))||local('failed');
+    $('answer').textContent=companionError(state.lang,e);
   }
   available();
   message.focus();

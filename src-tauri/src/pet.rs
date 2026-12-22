@@ -65,6 +65,7 @@ struct Session {
     paused: bool,
     vision: bool,
     nudge: bool,
+    manual: tokio::sync::watch::Sender<u64>,
     permit: tokio::sync::watch::Sender<u64>,
     art: Option<(String, Value)>,
     last_idea: Option<std::time::Instant>,
@@ -121,6 +122,7 @@ impl Session {
             paused: false,
             vision: false,
             nudge: false,
+            manual: tokio::sync::watch::channel(0).0,
             permit: tokio::sync::watch::channel(0).0,
             art: None,
             last_idea: None,
@@ -227,7 +229,7 @@ impl Session {
                     let mut session = SESSION.lock().await;
                     if let Some(pet) = session.as_mut() {
                         if app.get_webview_window(LABEL).is_none() {
-                            pet.revoke();
+                            pet.suspend();
                             pet.art = None;
                             pet.revision += 1;
                             app.state::<crate::App>().push("alive", pet.snapshot(false));
@@ -310,7 +312,7 @@ impl Session {
         let path = settings_file(app);
         fs::create_dir_all(&app.state::<crate::App>().dir).map_err(|_| "save")?;
         fs::write(path, serde_json::to_vec(&updated).map_err(|_| "save")?).map_err(|_| "save")?;
-        if !updated.ai || matches!(updated.ritmo, Frequency::Quieta) {
+        if (self.settings.ai && !updated.ai) || (!matches!(self.settings.ritmo, Frequency::Quieta) && matches!(updated.ritmo, Frequency::Quieta)) {
             self.permit.send_modify(|v| *v = v.wrapping_add(1));
         }
         if !updated.perch {
@@ -437,7 +439,7 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
             if let Some(w) = window {
                 w.destroy().map_err(|_| "window")?;
             }
-            pet.revoke();
+            pet.suspend();
             pet.art = None;
             active = false;
             pet.paused = false;
@@ -445,7 +447,7 @@ pub async fn call(app: &AppHandle, method: &str, args: &[Value]) -> Result<Value
         "pausa" if active => {
             pet.paused = !pet.paused;
             if pet.paused {
-                pet.revoke();
+                pet.suspend();
             }
         }
         "vision" | "nudge" if from_main && cfg!(windows) && active && !pet.paused => {
@@ -518,6 +520,10 @@ impl Session {
     fn stop_motion(&self) {
         self.motion.send_modify(|v| *v = v.wrapping_add(1));
     }
+    fn suspend(&mut self) {
+        self.manual.send_modify(|v| *v = v.wrapping_add(1));
+        self.revoke();
+    }
     fn revoke(&mut self) {
         self.stop_motion();
         self.vision = false;
@@ -544,7 +550,7 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
     if model == "demo" {
         return Err("offline".into());
     }
-    if !crate::provider::valid(&model) {
+    if !crate::provider::valid(&model) && (auto || !crate::provider::confirmed(&model)) {
         return Err("model".into());
     }
     if see && crate::provider::metadata(&model)["visao"] != true {
@@ -556,7 +562,8 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
     let (monitor, previous, mut revoked) = {
         let mut guard = SESSION.lock().await;
         let pet = guard.as_mut().ok_or("permission")?;
-        if pet.paused || (see && !pet.vision) {
+        if pet.paused { return Err("paused".into()); }
+        if see && !pet.vision {
             return Err("permission".into());
         }
         if auto {
@@ -576,7 +583,9 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
         if kind == "edit" && previous.is_none() {
             return Err("drawing".into());
         }
-        (pet.screens.get(pet.screen).cloned(), previous, pet.permit.subscribe())
+        // Text-only manual drawings carry no screen or automatic-use grant.
+        let token = if see || auto { &pet.permit } else { &pet.manual };
+        (pet.screens.get(pet.screen).cloned(), previous, token.subscribe())
     };
     if s.busy.swap(true, Ordering::AcqRel) {
         return Err("busy".into());
@@ -613,7 +622,8 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
         let caption = idea["text"].as_str().ok_or("failed")?;
         let mut session = SESSION.lock().await;
         let pet = session.as_mut().ok_or("permission")?;
-        if grant != *pet.permit.borrow()
+        let token = if see || auto { &pet.permit } else { &pet.manual };
+        if grant != *token.borrow()
             || pet.paused
             || (see && !pet.vision)
             || (auto && !pet.settings.ai)
@@ -640,12 +650,18 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
     };
     let result = tokio::select! {
         biased;
-        _=revoked.changed()=>Err("permission".into()),
+        _=revoked.changed()=>Err(if see {"permission"} else {"cancelled"}.into()),
         _=stop.changed()=>Err("cancelled".into()),
         value=work=>value,
     };
     let _ = app.emit_to(LABEL, "pet-thinking", false);
     crate::chat::notify(app, "state", json!("ready"));
+    if let Err(code) = &result {
+        if code.starts_with("http:") {
+            s.push("diag", json!({"nivel":"erro","etapa":if model.starts_with("or") {"OpenRouter"}else{"NVIDIA"},
+                "mensagem":format!("Osage Desktop · HTTP {}", &code[5..])}));
+        }
+    }
     if let Ok(idea) = &result {
         let _ = app.emit_to(LABEL, "pet-idea", idea);
     }

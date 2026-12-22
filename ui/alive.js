@@ -93,7 +93,7 @@ const alive=(()=>{
   const lang=()=>document.documentElement.lang||'en';
   const turns=document.getElementById('turns');
   const keys={ai:'ai',perch:'perch',andar:'andar',gravity:'gravity',size:'size',mirror:'mirror',rabiscos:'rabiscar',ritmo:'ritmo'};
-  let state={},local,loaded=false,sending=false,turning,renderFrame;
+  let state={},local,companionError,loaded=false,sending=false,turning,renderFrame;
   const field=el('texto'), mural=el('mural');
 
   function mostrar(data){
@@ -132,7 +132,8 @@ const alive=(()=>{
     updateSend();
   }
   async function translate(){
-    const {t,themes}=await shared;
+    const {t,themes,companionError:describeError}=await shared;
+    companionError=(reason)=>describeError(lang(),reason);
     local=k=>t(lang(),k);
     const selected=el('theme').value||'surprise';
     el('theme').replaceChildren(...['surprise',...themes.filter(k=>k!=='surprise')].map(k=>new Option(local(k),k)));
@@ -242,11 +243,13 @@ const alive=(()=>{
       control.type==='range'?Number(control.value):control.value});
   }
   const report=e=>{
-    const key=['offline','permission','drawing','busy','model','rate','rejected','auth','unavailable'].includes(e)?e:'denied';
-    alertUser(key);
+    if(!companionError)return;
+    el('aviso').textContent=companionError(e);
+    el('aviso').hidden=false;
   };
   async function perguntaVisual(text){
     if(!state.ativo)return false;
+    el('aviso').hidden=true;
     try{
       return (await window.osage.api.acionar_alive('visual',{texto:text,lang:lang()}))?'aceito':false;
     }catch(e){report(e);if(!dlg.open){await abrir(true);report(e);}return 'pendente';}
@@ -259,10 +262,14 @@ const alive=(()=>{
     el(id).onclick=async()=>{
       if(!state.ativo&&!(await action('ligar'))?.ativo)return;
       const input=el('subject');
-      el(id).disabled=true;
-      const done=await perguntaVisual('/'+cmd+' '+input.value.trim());
-      if(done==='aceito')input.value='';
+      if(sending)return;
+      sending=true;
       mostrar(state);
+      const original=input.value;
+      try{
+        const done=await perguntaVisual('/'+cmd+' '+original.trim());
+        if(done==='aceito' && original===input.value)input.value='';
+      }finally{sending=false;mostrar(state);}
     };
   }
   async function send(){

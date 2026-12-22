@@ -96,7 +96,7 @@ pub fn reset_confirmation() {
     state.paid = None;
 }
 
-fn confirmed(id: &str) -> bool {
+pub(crate) fn confirmed(id: &str) -> bool {
     CONSENT.lock().is_ok_and(|s| s.paid.as_deref() == Some(id))
 }
 
