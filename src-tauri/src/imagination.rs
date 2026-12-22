@@ -357,6 +357,7 @@ fn drawing(mut idea: Drawing, previous: Option<&Drawing>) -> Result<Drawing, &'s
     if !valid_text(&idea.text) || !(1..=MAX_STROKES).contains(&idea.lines.len()) {
         return Err("failed");
     }
+    let original = idea.lines.len();
     let mut points = 0;
     let mut used = [false; MAX_STROKES];
     for stroke in &mut idea.lines {
@@ -368,10 +369,30 @@ fn drawing(mut idea: Drawing, previous: Option<&Drawing>) -> Result<Drawing, &'s
             used[index] = true;
             *stroke = old.clone();
         }
-        points += stroke.cost().ok_or("failed")?;
+        // Models sometimes ask for a filled open path. Convert only to
+        // primitives understood by the renderer, then validate as usual.
+        if let Stroke::Shape {kind, p, fill, width} = stroke {
+            if matches!(fill.as_str(), "paper" | "ink" | "shade" | "accent") {
+                match kind.as_str() {
+                    "line" if p.len() >= 6 => *kind = "poly".into(),
+                    "curve" if p.len() >= 6 => *kind = "loop".into(),
+                    "line" | "curve" | "quad" | "cubic" => *fill = no_fill(),
+                    _ => {}
+                }
+            }
+            if *width > 0.0 {
+                *width = width.clamp(0.75, 4.0);
+            }
+        }
+        points += stroke.cost().unwrap_or(0);
         if points > MAX_POINTS {
             return Err("failed");
         }
+    }
+    // A stray out-of-frame detail should not erase a whole scene.
+    idea.lines.retain(|stroke| stroke.cost().is_some());
+    if idea.lines.len() * 4 < original * 3 {
+        return Err("failed");
     }
     idea.text = idea.text.trim().to_owned();
     Ok(idea)
@@ -380,7 +401,13 @@ fn drawing(mut idea: Drawing, previous: Option<&Drawing>) -> Result<Drawing, &'s
 fn parse_idea(raw: &str, needs_lines: bool, previous: Option<&Drawing>) -> Result<Value, &'static str> {
     // Deserialize directly to reject duplicate keys. Serde also accepts
     // structs as positional arrays, so explicitly require a JSON object.
-    if raw.len() > MAX_CONTENT || !raw.trim_start().starts_with('{') {
+    if raw.len() > MAX_CONTENT {
+        return Err("failed");
+    }
+    let raw = raw.trim();
+    let raw = raw.strip_prefix("```json").or_else(|| raw.strip_prefix("```"))
+        .and_then(|s| s.trim().strip_suffix("```")).map(str::trim).unwrap_or(raw);
+    if !raw.starts_with('{') {
         return Err("failed");
     }
     if needs_lines {
@@ -433,7 +460,7 @@ fn needs_lines(kind: &str) -> bool {
 }
 
 const ART_GUIDE: &str = r#"Return exactly {"text":"a tiny caption","lines":[...]}.
-Draw original pen-and-ink illustrations of ANY subject. Design the scene silently before placing marks. Use a 200 by 138 page (x right, y down). Keep the whole drawing within x=6..194 and y=6..132. Frame the main silhouette large. Give it a clear pose or perspective, a distinctive contour and the details that identify THIS subject. Align related parts and attach them precisely. Vary big and small forms. Leave breathing room between unrelated marks. Draw far to near. Use a paper fill to hide lines behind foreground forms, then add interior lines. Use light from one side, a little shade, crisp dark accents and at most one small pop of warm color. Add a small storytelling detail tied to the request if it fits. Avoid generic decorations. Keep the caption playful and under 40 characters.
+Draw original pen-and-ink illustrations of ANY subject. Start with large ovals and loops for the main body, then add recognizable features. Use loop instead of curve for filled areas. Design the scene silently before placing marks. Use a 200 by 138 page (x right, y down). Keep the whole drawing within x=6..194 and y=6..132. Frame the main silhouette large. Give it a clear pose or perspective, a distinctive contour and the details that identify THIS subject. Align related parts and attach them precisely. Vary big and small forms. Leave breathing room between unrelated marks. Draw far to near. Use a paper fill to hide lines behind foreground forms, then add interior lines. Use light from one side, a little shade, crisp dark accents and at most one small pop of warm color. Add a small storytelling detail tied to the request if it fits. Avoid generic decorations. Keep the caption playful and under 40 characters.
 Each entry in lines is one shape like {"kind":"curve","p":[26,74,50,42,88,58],"width":1.5}. Use flat lists of numbers, preferably integers. Choose freely:
 - line = two or more x,y pairs joined by straight segments. poly = closed angular contour with 3+ vertices.
 - curve = smooth through 3+ x,y pairs. loop = smooth closed silhouette through 3+ pairs. For poly and loop omit the repeated first point.
@@ -441,7 +468,7 @@ Each entry in lines is one shape like {"kind":"curve","p":[26,74,50,42,88,58],"w
 - oval = [centerX,centerY,radiusX,radiusY] optionally followed by tilt in degrees (-180..180). dot = [centerX,centerY,radius] solid. Keep all edges on the page.
 - box = [left,top,width,height] optionally followed by corner radius up to half the shorter side.
 Optional width 1..4 (default 2, try 3 for outlines, 1 for detail). Only closed shapes can have fill: "paper", "shade", "ink", "accent" or "none" (default, dots default to ink). Example layered detail: {"kind":"oval","p":[72,50,8,11,-15],"fill":"ink"} followed by {"kind":"dot","p":[70,46,2],"fill":"paper"}.
-Aim for 12-28 intentional marks. Maximum 48 entries, 96 pairs per path and 320 pairs overall. No SVG, markup, code, extra fields or prose."#;
+Aim for 12-20 intentional marks. Maximum 48 entries, 96 pairs per path and 320 pairs overall. No SVG, markup, code, extra fields or prose."#;
 
 fn messages(
     kind: &str,
@@ -628,6 +655,23 @@ mod tests {
         assert_eq!(intent("não olhe minha tela", false), None);
         assert_eq!(intent("como o comando /look funciona?", false), None);
         assert_eq!(intent("the screen has frozen", false), None);
+    }
+    #[test]
+    fn recover_model_drawing_without_forwarding_invalid_geometry() {
+        let data = r#"```json
+        {"text":"Cat in a hat","lines":[
+           {"kind":"curve","p":[110,86,122,82,126,80,128,90,124,100,116,104],"fill":"paper"},
+           {"kind":"dot","p":[84,60,1.2]},
+           {"kind":"dot","p":[90,60,1.2]},
+           {"kind":"dot","p":[999,60,2]}]}
+        ```"#;
+        let scene = parse_idea(data, true, None).unwrap();
+        assert_eq!(scene["lines"][0]["kind"], "loop");
+        assert_eq!(scene["lines"].as_array().unwrap().len(), 3);
+        let old: Drawing = serde_json::from_value(scene).unwrap();
+        let edit = parse_idea(r#"{"text":"Hat","lines":[0,1,2,{"kind":"box","p":[70,20,32,14]}]}"#,true,Some(&old)).unwrap();
+        assert_eq!(edit["lines"][3]["kind"], "box");
+        assert!(parse_idea(&format!("{data}<script>"),true,None).is_err());
     }
     #[test]
     fn no_executable_model_output() {
