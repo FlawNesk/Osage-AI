@@ -39,6 +39,8 @@ pub async fn send(app: &AppHandle, text: &str, project: bool, options: V) -> Rep
     let mut cancel = s.stop.subscribe();
     let model = s.provider();
     let msg = text.trim().to_owned();
+    let from_companion = options["pet"] == true;
+    let options_retry = options["retryDraft"] == true;
     let h = app.clone();
     notify(app, "state", json!("busy"));
     tauri::async_runtime::spawn(async move {
@@ -58,7 +60,11 @@ pub async fn send(app: &AppHandle, text: &str, project: bool, options: V) -> Rep
         }
         match result {
             Some(Err(e)) => {
-                ready = false;
+                // A rejected turn does not disconnect a working provider.
+                ready = e.contains("(HTTP ") && !e.ends_with("(HTTP 401)") && !e.ends_with("(HTTP 403)");
+                if partial.is_empty() && !from_companion && options_retry {
+                    state.push("draft", json!(msg));
+                }
                 notify(
                     &h,
                     "diag",
@@ -101,6 +107,9 @@ impl Stream {
         }
         let v: V = serde_json::from_str(data).map_err(|_| "Invalid provider response")?;
         if !v["error"].is_null() {
+            if let Some(code) = v["error"]["code"].as_u64().filter(|n| (400..600).contains(n)) {
+                return Err(error(code as u16));
+            }
             return Err(
                 "The provider stopped the response. Try again or select another model.".into(),
             );
@@ -245,7 +254,11 @@ async fn run(
             .await
             .map_err(net)?;
         if !response.status().is_success() {
-            return Err(error(response.status().as_u16()));
+            let status = response.status().as_u16();
+            if provider::screening_unavailable(response).await {
+                return Err(provider::screening_notice(&locale).into());
+            }
+            return Err(error(status));
         }
         let mut stream = response.bytes_stream();
         let mut parser = Stream::default();
@@ -283,6 +296,9 @@ async fn run(
             return Err("Connection interrupted before the reply finished.".into());
         }
         let answer = &output[begin..];
+        if step == 0 && (!answer.trim().is_empty() || !parser.calls.is_empty()) {
+            project::consume_attachments(&prep);
+        }
         let usage = parser.usage;
         let estimated = !usage["prompt_tokens"].is_number();
         let input = usage["prompt_tokens"]
@@ -347,6 +363,13 @@ mod tests {
         );
         s.line(b"data: [DONE]\r").unwrap();
         assert!(s.done);
+    }
+    #[test]
+    fn stream_failure_keeps_only_http_code() {
+        let mut s = Stream::default();
+        let err = s.line(br#"data: {"error":{"code":429,"message":"private text"}}"#).unwrap_err();
+        assert!(err.contains("HTTP 429"));
+        assert!(!err.contains("private"));
     }
     #[test]
     fn tool_parts() {

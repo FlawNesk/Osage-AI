@@ -46,6 +46,34 @@ fn slug(s: &str) -> bool {
             .all(|b| alnum(b) || matches!(b, b'.' | b'_' | b'-'))
 }
 
+// Do not display or persist upstream bodies. Recognize just this specific
+// service outage, which also affects tiny, otherwise valid images.
+fn screening_error(body: &[u8]) -> bool {
+    let Ok(v) = serde_json::from_slice::<Value>(body) else { return false };
+    v["error"]["message"].as_str().is_some_and(|msg| {
+        msg.to_ascii_lowercase().contains("content safety screening is temporarily unavailable")
+    })
+}
+
+pub async fn screening_unavailable(mut response: reqwest::Response) -> bool {
+    if response.status().as_u16() != 503 { return false; }
+    let mut body = Vec::new();
+    while let Ok(Some(chunk)) = response.chunk().await {
+        if body.len() + chunk.len() > 2048 { return false; }
+        body.extend_from_slice(&chunk);
+    }
+    screening_error(&body)
+}
+
+pub fn screening_notice(locale: &str) -> &'static str {
+    match locale {
+        "pt-BR" => "A verificação de segurança do provedor está indisponível. Tente mais tarde. (HTTP 503)",
+        "es" => "La comprobación de seguridad del proveedor no está disponible. Inténtalo más tarde. (HTTP 503)",
+        "ja" => "プロバイダーの安全性チェックを利用できません。後でもう一度お試しください。 (HTTP 503)",
+        _ => "Provider safety screening is unavailable. Try again later. (HTTP 503)",
+    }
+}
+
 fn model_path(s: &str) -> bool {
     s.split_once('/')
         .is_some_and(|(org, name)| slug(org) && slug(name))
@@ -765,6 +793,12 @@ mod tests {
         assert!(paid_choice(id, true, Some(&catalog)).is_ok());
     }
 
+    #[test]
+    fn recognize_only_the_screening_outage() {
+        assert!(screening_error(br#"{"error":{"message":"content safety screening is temporarily unavailable"}}"#));
+        assert!(!screening_error(br#"{"error":{"message":"access denied"}}"#));
+        assert!(!screening_error(b"bad gateway"));
+    }
     #[test]
     fn metadata_defaults_match_the_chat() {
         for id in ["super", "or-free", "or-super"] {

@@ -621,7 +621,11 @@ pub async fn think(
             .await
             .map_err(|e| if e.is_timeout() { "timeout" } else { "unavailable" })?;
         if !response.status().is_success() {
-            return Err(format!("http:{}", response.status().as_u16()));
+            let code = response.status().as_u16();
+            if provider::screening_unavailable(response).await {
+                return Err("http:503:screening".into());
+            }
+            return Err(format!("http:{code}"));
         }
         receive(response, draw, previous.as_ref()).await.map_err(|_| "format".into())
     })

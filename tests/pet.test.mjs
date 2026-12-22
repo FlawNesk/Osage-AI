@@ -10,6 +10,7 @@ test('provider errors never suggest enabling screen access',()=>{
       assert.ok(msg.includes('HTTP '+status));
       assert.notEqual(msg,companionError(lang,'permission'));
     }
+    assert.ok(companionError(lang,'http:503:screening').includes('HTTP 503'));
     assert.notEqual(companionError(lang,'vision'),companionError(lang,'permission'));
     assert.ok(!companionError(lang,'http:403 secret').includes('secret'));
   }

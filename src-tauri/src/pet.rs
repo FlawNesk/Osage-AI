@@ -659,7 +659,7 @@ async fn reflect(app: &AppHandle, kind: &str, text: &str, auto: bool) -> Result<
     if let Err(code) = &result {
         if code.starts_with("http:") {
             s.push("diag", json!({"nivel":"erro","etapa":if model.starts_with("or") {"OpenRouter"}else{"NVIDIA"},
-                "mensagem":format!("Osage Desktop · HTTP {}", &code[5..])}));
+                "mensagem":if code=="http:503:screening" {crate::provider::screening_notice(&s.language()).to_owned()}else{format!("Osage Desktop · HTTP {}", &code[5..])}}));
         }
     }
     if let Ok(idea) = &result {

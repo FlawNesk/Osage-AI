@@ -90,6 +90,10 @@ function render(events){
     if(kind==='nv_timeout'){boasVindas.timeout(text);continue;}
     if(kind==='user'||kind==='reply'||kind==='troca'||kind==='provedor'||kind==='delta'||(kind==='preview'&&text))boasVindas.limpar();
     if(['delta','reply'].includes(kind)) respostaRecebida=true;
+    if(kind==='draft'){
+      if(!input.value.trim()){input.value=text;resize();}
+      continue;
+    }
     if(kind==='alive'){alive.mostrar(text);continue;}
     if(kind==='abrir_alive'){alive.abrir(true);continue;}
 
@@ -131,7 +135,7 @@ function render(events){
       projeto.estado(text);
       if(partial && text!=='busy') projeto.codigo(partial);
       state=text;document.body.dataset.state=text;el('stop').hidden=text!=='busy';el('status').textContent=labels[text];el('retry').hidden=!['error','offline','stopped'].includes(text);
-      if(text!=='busy'){partial=null;boasVindas.limpar(true);}
+      if(text!=='busy'){partial=null;boasVindas.limpar(true);if(!el('anexos').hidden)projeto.atualizar();}
       if(text==='ready')boasVindas.chat();
       atividade.estado(text,labels[text]);availability()
     }else if(kind==='log')atividade.registrar('info','Assistente',text);
@@ -165,7 +169,7 @@ async function send(){
     }
     const revision=stateRevision;
     const fontes=fontesChat.id;
-    if(await osage.api.enviar(prompt,projeto.ativo(),{...agente.opcoes(),fontes})){
+    if(await osage.api.enviar(prompt,projeto.ativo(),{...agente.opcoes(),fontes,retryDraft:!el('anexos').hidden})){
       if(fontes===fontesChat.id)fontesChat.limpar();
       if(input.value===value)input.value='';
       if(revision===stateRevision)state='busy';

@@ -41,6 +41,7 @@ const strings = {
   subject:['Describe your idea…','Describe tu idea…','描いてほしいもの…','Descreva sua ideia…'],
   grants:['Windows · Until paused or closed','Windows · Hasta pausar o cerrar','Windows・一時停止または終了まで','Windows · Até pausar ou fechar'],
   private:['Online initiative uses your chat context and provider quota. Screen sharing sends the entire display where Osage is sitting. With both on, she can send screenshots on her own.','La iniciativa en línea usa contexto y cuota. Al compartir, se envía toda la pantalla de Osage. Con ambas opciones puede enviar capturas por su cuenta.','自発的な会話では履歴と利用枠を使います。画面共有では現在のモニター全体を送信します。両方を有効にすると自動で送信することがあります。','A iniciativa online usa o contexto da conversa e a cota do provedor. A visão envia o monitor inteiro onde a Osage está. Com as duas opções ligadas, ela pode enviar capturas por conta própria.'],
+  screening:['Provider safety screening is unavailable. Try later. (HTTP 503)','Verificación de seguridad no disponible. Inténtalo más tarde. (HTTP 503)','安全性チェックを利用できません。後でお試しください。 (HTTP 503)','A verificação de segurança do provedor está indisponível. Tente mais tarde. (HTTP 503)'],
   capture:['Could not capture this display. Check the companion monitor.','No se pudo capturar la pantalla. Revisa el monitor de Osage.','画面を取得できません。表示先を確認してください。','A captura falhou. Confira o monitor da pelúcia.'],
   format:['Incomplete or invalid model response. Try again or choose another model.','Respuesta incompleta o no válida. Reintenta o cambia de modelo.','返答が不完全か形式が不正です。再試行するかモデルを変更してください。','Resposta incompleta ou inválida. Tente de novo ou troque o modelo.'],
   timeout:['The model timed out. Try again.','El modelo tardó demasiado. Vuelve a intentarlo.','応答がタイムアウトしました。再試行してください。','O modelo demorou demais. Tente novamente.'],
@@ -107,6 +108,7 @@ export function t(lang,key) {
 }
 
 export function companionError(lang,reason){
+  if(reason==='http:503:screening')return t(lang,'screening');
   const code=typeof reason==='string' && /^http:([1-5]\d\d)$/.exec(reason)?.[1];
   if(code){
     const key=({401:'auth',403:'auth',402:'credit',429:'rate',400:'rejected',413:'rejected',422:'rejected',408:'timeout',504:'timeout'})[code]||'unavailable';

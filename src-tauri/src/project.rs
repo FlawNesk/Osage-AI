@@ -101,6 +101,15 @@ pub fn folder() -> String {
 pub fn set_folder(path: &str) {
     state().reset(path);
 }
+pub fn consume_attachments(prepared: &Value) {
+    if let Some(generation) = prepared["attachment_generation"].as_u64() {
+        let mut s = state();
+        if s.generation == generation {
+            s.attachments.clear();
+        }
+    }
+}
+
 pub fn cancel() {
     state().stop()
 }
@@ -806,7 +815,11 @@ pub fn prepare(text: &str, project: bool, options: &Value) -> Res<Value> {
             result["tools"] = Value::Array(list)
         }
     }
-    s.attachments.clear();
+    // Keep the visible attachments until a provider actually returns an
+    // answer or a tool request. Never consume a later session's selection.
+    if !s.attachments.is_empty() {
+        result["attachment_generation"] = json!(s.generation);
+    }
     if sources {
         s.search = Value::Null
     }
@@ -1912,7 +1925,28 @@ mod tests {
         let request = prepare("test",false,&json!({"visao":true})).unwrap();
         assert_eq!(request["content"][0]["text"],"test");
         assert!(request["content"][1]["image_url"]["url"].as_str().unwrap().starts_with("data:image/jpeg;base64,"));
+        assert_eq!(state().attachments.len(), 1);
+        let retry = prepare("retry",false,&json!({"visao":true})).unwrap();
+        consume_attachments(&request);
+        assert_eq!(state().attachments.len(), 1);
+        assert_eq!(retry["content"][1], request["content"][1]);
+        consume_attachments(&retry);
         assert!(state().attachments.is_empty());
+    }
+    #[test]
+    fn gif_attachment_is_a_single_visible_jpeg_frame() {
+        let mut bytes = Vec::new();
+        let mut encoder = image::codecs::gif::GifEncoder::new(&mut bytes);
+        for color in [[255,0,0,255],[0,0,255,255]] {
+            let frame = image::RgbaImage::from_pixel(48,32,image::Rgba(color));
+            encoder.encode_frame(image::Frame::new(frame)).unwrap();
+        }
+        drop(encoder);
+        let (url,_) = photo(&bytes,image::ImageFormat::Gif).unwrap();
+        let jpeg = STANDARD.decode(url.strip_prefix("data:image/jpeg;base64,").unwrap()).unwrap();
+        let frame = image::load_from_memory(&jpeg).unwrap().into_rgb8();
+        assert_eq!(frame.dimensions(),(48,32));
+        assert!(frame.get_pixel(16,16)[0] > 240);
     }
     #[test]
     fn no_mutating_actions_in_plan() {
