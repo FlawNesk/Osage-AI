@@ -1,6 +1,6 @@
 {
   "productName": "Osage AI",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "identifier": "io.github.flawnesk.osageai",
   "build": {
     "frontendDist": "../ui"

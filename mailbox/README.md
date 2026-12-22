@@ -1,4 +1,4 @@
-# Private mailbox for Osage AI 0.2.2
+# Private mailbox for Osage AI 0.2.3
 
 The official client includes the public HTTPS mailbox address. Users need an invitation to send. Bot credentials, invitations and owner IDs stay outside the client. Users can disconnect, restore the official address with the Osage AI button or set a different origin. Local ZIP export remains offline and unencrypted.
 

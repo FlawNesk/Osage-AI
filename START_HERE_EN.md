@@ -1,6 +1,6 @@
-# Osage AI 0.2.2 · First run
+# Osage AI 0.2.3 · First run
 
-**Windows x64** · Download `Osage-AI_0.2.2_windows_x64.msi` from the [official release](https://github.com/FlawNesk/Osage-AI/releases/tag/v0.2.2). Run it and open **Osage AI** from Start. The installer is unsigned. If Windows blocks it, stop and report the warning. You need WebView2. The MSI can download it from Microsoft when missing. The optional ZIP requires an existing WebView2 installation. Extract it before starting `osage-ai.exe`.
+**Windows x64** · Download `Osage-AI_0.2.3_windows_x64.msi` from the [official release](https://github.com/FlawNesk/Osage-AI/releases/tag/v0.2.3). Run it and open **Osage AI** from Start. The installer is unsigned. If Windows blocks it, stop and report the warning. You need WebView2. The MSI can download it from Microsoft when missing. The optional ZIP requires an existing WebView2 installation. Extract it before starting `osage-ai.exe`.
 
 **Linux x86_64** · The AppImage needs system EGL. On Ubuntu 24.04, install `libegl1` if `libEGL.so.1` is missing. See the [Linux guide](https://github.com/FlawNesk/Osage-AI/blob/main/docs/LINUX.md) for AppImage and Debian packages.
 

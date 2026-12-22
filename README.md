@@ -46,6 +46,10 @@ Weather Station pairs a black record with a gray skyline. Choose Red Signal to k
 
 Open Settings → Appearance → Theme studio to adjust six colors. Export a JSON file or import [After the train](themes/after-the-train.json), then apply it. You can also add a local PNG companion and choose a still or animated wallpaper. Share theme files as pull requests for review.
 
+### Images and retries
+
+Choose a model with vision. GIF attachments use the first frame as a still image. If the provider rejects the request before replying, check the attachment preview and resend when ready. Remove the image before sending an unrelated message. Osage never switches providers or retries automatically. A provider may temporarily accept text while its image service is unavailable.
+
 ## Desktop companion
 
 Open **Osage → Behavior** and select **Put on desktop**. Click the plush to chat without bringing up the full app. The default greeting and occasional surprises are local. Choose **Only on request** to silence them.
@@ -58,6 +62,6 @@ Open **Osage → Behavior** and select **Put on desktop**. Click the plush to ch
 
 ## Project status
 
-Version 0.2.2 is a public native preview. Voice and the CLI account connector remain outside this build. Browser automation requires explicit setup of a local MCP server. Updates open the public releases page for manual installation. Performance varies by device and webview.
+Version 0.2.3 is a public native preview. Voice and the CLI account connector remain outside this build. Browser automation requires explicit setup of a local MCP server. Updates open the public releases page for manual installation. Performance varies by device and webview.
 
 The source code is under the [MIT license](LICENSE). Artwork, audio, character designs, names and third-party materials belong to their respective owners. Their inclusion in the app does not relicense them under MIT. For feedback with attachments, see [mailbox setup](mailbox/README.md).

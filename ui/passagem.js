@@ -68,7 +68,7 @@ const boasVindas=(()=>{
     if(painel.valores.guide_key)return;
     const d=dialog('om-welcome',`<div class="om-spread">${paisagem}
       <form class="om-form">
-        <div class="om-top"><span class="om-label">PREVIEW　/　0.2.2</span><select id="om-lang" aria-label="Language"></select><button id="om-quit" type="button" aria-label="Fechar">×</button></div>
+        <div class="om-top"><span class="om-label">PREVIEW　/　0.2.3</span><select id="om-lang" aria-label="Language"></select><button id="om-quit" type="button" aria-label="Fechar">×</button></div>
         <div class="om-copy"><h1>Oi, sou a Osage.</h1>
         <p id="om-lead">Vamos conectar o Nemotron 3.5 Super da NVIDIA.</p></div>
         <div id="om-creds">
